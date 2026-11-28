@@ -60,7 +60,8 @@ skipped (with a message) until you have accounts.
    each with *Notebook access* turned on:
    `ACDC_USERNAME`, `ACDC_PASSWORD`, `CITYSCAPES_USERNAME`, `CITYSCAPES_PASSWORD`.
    Never type a password into a cell. Colab remembers these secrets for your Google account.
-3. The project code must be at `My Drive/lowlight-seg/code/lowlight-code.zip` (made by `scripts/pack_code.ps1`).
+3. The project code is downloaded automatically from the public GitHub repository. (Alternative: put the zip
+   made by `scripts/pack_code.ps1` at `My Drive/lowlight-seg/code/lowlight-code.zip`; it is then used instead.)
 
 Run the cells from top to bottom (*Runtime → Run all* also works).
 """)
@@ -83,8 +84,7 @@ REPO = Path("/content/lowlight-seg")   # the code is unpacked here (fast local d
 for folder in (DATA_DRIVE, RAW_DRIVE, RESULTS_DRIVE):
     folder.mkdir(parents=True, exist_ok=True)
 
-if not CODE_ZIP.is_file():
-    raise FileNotFoundError(f"Upload lowlight-code.zip to {CODE_ZIP.parent} first (see 'Before you start').")
+REPO_URL = "https://github.com/abhaykumardwivedi/Low-light-image-enhancement.git"  # public repo
 print("Drive connected:", DRIVE)
 """)
 
@@ -94,10 +94,19 @@ import json, platform, shutil, subprocess, sys, zipfile
 
 if REPO.exists():
     shutil.rmtree(REPO)
-REPO.mkdir(parents=True)
-with zipfile.ZipFile(CODE_ZIP) as zf:
-    zf.extractall(REPO)
-    COMMIT = zf.comment.decode() or "unknown"  # pack_code.ps1 (git archive) stores the commit id here
+if CODE_ZIP.is_file():
+    # Option 1: the code zip made by scripts/pack_code.ps1 and placed on Drive.
+    REPO.mkdir(parents=True)
+    with zipfile.ZipFile(CODE_ZIP) as zf:
+        zf.extractall(REPO)
+        COMMIT = zf.comment.decode() or "unknown"  # git archive stores the commit id here
+    print("Code taken from", CODE_ZIP)
+else:
+    # Option 2: no zip on Drive -> download the code straight from the public GitHub repository.
+    subprocess.run(["git", "clone", "--depth", "1", REPO_URL, str(REPO)], check=True)
+    COMMIT = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO, capture_output=True,
+                            text=True).stdout.strip()
+    print("Code taken from", REPO_URL)
 
 # Install the project package (dependencies used here are already preinstalled on Colab).
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-e", str(REPO), "--no-deps"], check=True)
@@ -352,7 +361,13 @@ def save(filename):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(nb, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("wrote", path, len(cells), "cells")
+    SAVED[filename] = [dict(c) for c in cells]
     cells.clear()
+
+
+SAVED: dict[
+    str, list
+] = {}  # cells of every notebook written so far (re-used by the all-in-one notebook)
 
 
 # The "connect Drive" and "unpack code" cells (with their headings) are shared by every notebook.
@@ -402,7 +417,8 @@ md("## 4. Unpack the prepared data")
 code(r"""
 for z in sorted(DATA_DRIVE.glob("*.zip")):
     marker = REPO / "data" / f".{z.stem}_unpacked"
-    if not marker.exists():
+    already_there = (REPO / "data" / z.stem.split("_")[0]).is_dir()  # e.g. just downloaded above
+    if not marker.exists() and not already_there:
         print("Unpacking", z.name)
         dp.unzip_to(z, REPO / "data")
         marker.touch()
@@ -476,7 +492,8 @@ if "GPU: NONE" in check.stdout:
 UNPACK_DATA = r"""
 for z in sorted(DATA_DRIVE.glob("*.zip")):
     marker = REPO / "data" / f".{z.stem}_unpacked"
-    if not marker.exists():
+    already_there = (REPO / "data" / z.stem.split("_")[0]).is_dir()  # e.g. just downloaded above
+    if not marker.exists() and not already_there:
         print("Unpacking", z.name)
         dp.unzip_to(z, REPO / "data")
         marker.touch()
@@ -672,3 +689,47 @@ while app.poll() is None:  # keep the cell running while the demo is in use
     time.sleep(5)
 """)
 save("colab_demo.ipynb")
+
+
+# =============================================================================================
+# notebooks/colab_everything.ipynb: the whole project in ONE "Run all"
+# =============================================================================================
+
+import re  # noqa: E402
+
+md(r"""
+# The whole project on Google Colab in one go
+
+One *Run all* does everything, in this order, with nothing on your laptop:
+
+1. gets the code (from the public GitHub repository),
+2. downloads the datasets into your Google Drive (NightCity needs no account; ACDC and Cityscapes are used
+   automatically once their logins are in Colab Secrets - see `colab_data_setup` for the details),
+3. checks the data and the models (all tests, including the slow model tests, and the sanity check),
+4. runs every experiment E3 -> E1 -> E2 -> E4 -> E5 -> E6 -> E7, writing results straight to Drive,
+5. builds every final table and figure into `My Drive/lowlight-seg/results/report_assets/`.
+
+**Use a GPU:** *Runtime -> Change runtime type -> T4 GPU*, then *Runtime -> Run all*.
+A free session lasts a few hours. If it stops, open the notebook again and press *Run all*: finished downloads
+and finished experiment parts are skipped, so it continues where it stopped.
+""")
+data_part = SAVED["colab_data_setup.ipynb"][5:]
+check_part = SAVED["colab_model_check.ipynb"][9:]
+run_install = SAVED["colab_run.ipynb"][5:9]
+run_part = SAVED["colab_run.ipynb"][9:]
+cells.extend(dict(c) for c in SETUP_CELLS + data_part + run_install + check_part + run_part)
+
+# Renumber the "## N. title" headings, because the parts come from different notebooks.
+number = 0
+for cell in cells:
+    if (
+        cell["cell_type"] == "markdown"
+        and cell["source"]
+        and re.match(r"## \d+\.", cell["source"][0])
+    ):
+        number += 1
+        cell["source"] = [
+            re.sub(r"^## \d+\.", f"## {number}.", cell["source"][0]),
+            *cell["source"][1:],
+        ]
+save("colab_everything.ipynb")

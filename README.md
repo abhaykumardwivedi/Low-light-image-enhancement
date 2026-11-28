@@ -114,6 +114,14 @@ are licensed for non-commercial research only and are never committed to Git or 
 
 Details of every experiment: [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
 
+**Everything in one go (recommended):** open `notebooks/colab_everything.ipynb` in
+[Google Colab](https://colab.research.google.com) (File -> Open notebook -> GitHub, paste the
+repository link), choose a T4 GPU runtime and press *Run all*. It gets the code from GitHub,
+downloads the data into your Google Drive, checks the data and models, runs every experiment and
+builds all tables and figures on Drive. Nothing runs on your own computer. If the free session
+stops, press *Run all* again: finished work is skipped. The separate notebooks below do the same
+steps one part at a time.
+
 **Send the code to Colab:** commit your changes, then run
 ```powershell
 .\scripts\pack_code.ps1
