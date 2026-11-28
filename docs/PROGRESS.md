@@ -68,6 +68,14 @@
 ### M7 (2026-11-29, code part)
 - `report.py` + `scripts/make_report_assets.py`: every table as CSV + Markdown, every figure as PNG + PDF, `RESULTS.md`, README results section generated between markers ("not yet run" until results exist).
 
+### Audit (2026-11-29)
+- `pytest`: 229 passed (3 slow model tests run on Colab). `ruff check` and `ruff format --check` clean.
+- Full pipeline run through the CLI on a synthetic dataset in the real ACDC / Cityscapes / Dark Zurich layouts with the test model: check-data, E3 -> E1 -> E2 -> E4 -> E5 -> E6 -> E7, `analyse`, `report-assets`; every chart, table and sample grid opened and checked by eye.
+- Resume checked (second run: 0 conditions run, all skipped); protocol guard checked (refuses a different inference size); `enhance`, `segment`, `copy_samples.py`, `make_report_assets.py` checked by hand.
+- Streamlit app started as a real server (health check OK, page served) and tested with AppTest (sample + ground truth, auto-select, darkening).
+- The code zip (`git archive`, as `pack_code.ps1` makes it) unpacked into a fresh folder: all tests pass there.
+- Found and fixed: Windows path-length error for long condition names (D53), tracebacks for simple user mistakes in the CLI (D54), missing end time in E4/E6 metadata, chart labels overlapping error bars.
+
 ## Open problems / waiting
 - Dataset access: ACDC and Cityscapes registration (personal email, D20). Blocks the M1 checkpoint.
 - Confirm which Google account holds the project Drive and runs Colab (D27).
@@ -130,3 +138,5 @@
 | 2026-11-29 | D50 | Demo with real models runs on Colab through a free Cloudflare quick tunnel (`colab_demo.ipynb`); the laptop can run the app with the test model. | Cloud-only rule (D15) and zero cost (D18). |
 | 2026-11-29 | D51 | Code still reaches Colab as the zip from `scripts/pack_code.ps1` (no push to GitHub until the group decides). | Group decision: keep everything local for now. |
 | 2026-11-29 | D52 | DeepLabV3 (mapped classes) and Zero-DCE++ stretch goals not implemented. | Optional in the PID; time is better spent on the real runs. |
+| 2026-11-29 | D53 | Condition names use short parameter names (`clip2_tile8`, `g0.5`, `target0.45`); a parameter part longer than 32 characters is cut and given an 8-character checksum. Sample pictures are stored in short checksum folders. The full parameters stay in the `params` column. | Windows refuses paths longer than 260 characters; found in the audit. |
+| 2026-11-29 | D54 | The CLI prints one clear "Error: ..." line (exit code 2) for wrong settings, unknown methods or missing files; `-v` shows the full traceback. | Easier to use and to demonstrate. |

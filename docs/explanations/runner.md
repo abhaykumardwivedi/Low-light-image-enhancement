@@ -20,8 +20,9 @@ cond = make_condition(model, method, params, level, noise, limit)
 if is_done(exp_dir, cond):
     continue
 ```
-Every condition gets a stable file name such as `segformer_b0__L3__gamma__gamma-0.5`. If
-`conditions/<name>.json` exists, the condition is finished and skipped.
+Every condition gets a short, stable file name such as `segformer_b0__L3__gamma__g0.5`
+(model, level, method, parameters with short names; the full parameters are in the `params`
+column). If `conditions/<name>.json` exists, the condition is finished and skipped.
 
 ```python
 np.savez_compressed(cm_path, ids=np.array(ids), cms=cms)
