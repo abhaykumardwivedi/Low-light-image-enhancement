@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
+import hashlib
 import itertools
 import json
 import logging
@@ -70,6 +71,17 @@ METHOD_PARAM_GROUPS: dict[str, tuple[str, ...]] = {
 
 COND_FIELDS = ["condition", "model", "level", "noise", "method", "params"]
 
+# Short parameter names used in condition names (the full names are kept in the `params` column).
+PARAM_SHORT = {
+    "gamma": "g",
+    "clip_limit": "clip",
+    "tile_grid": "tile",
+    "target_mean": "target",
+    "min_gamma": "gmin",
+    "max_gamma": "gmax",
+    "alpha": "a",
+}
+
 
 # --------------------------------------------------------------------------------------------
 # Conditions
@@ -103,8 +115,14 @@ class Condition:
 
     @property
     def key(self) -> str:
-        """File-safe unique name, e.g. 'segformer_b0__L3__gamma__gamma-0.5'."""
-        p = "_".join(f"{k}-{_fmt(v)}" for k, v in self.params) or "default"
+        """Short, file-safe unique name, e.g. 'segformer_b0__L3__gamma_clahe__clip2_g0.5_tile8'.
+
+        Parameter names are abbreviated (PARAM_SHORT) and a long parameter part is cut and given
+        a short checksum, because Windows refuses file paths longer than 260 characters.
+        """
+        p = "_".join(f"{PARAM_SHORT.get(k, k)}{_fmt(v)}" for k, v in self.params) or "default"
+        if len(p) > 32:
+            p = p[:23] + "~" + hashlib.sha1(p.encode()).hexdigest()[:8]
         return f"{self.model}__{self.level_name}__{self.method}__{p}"
 
     def row(self) -> dict[str, Any]:
@@ -313,13 +331,18 @@ def _shrink(img: np.ndarray, nearest: bool) -> np.ndarray:
     return cv2.resize(img, size, interpolation=cv2.INTER_NEAREST if nearest else cv2.INTER_AREA)
 
 
+def part_dir(condition_key: str) -> str:
+    """Short folder name for a condition's sample pictures (keeps Windows paths short)."""
+    return hashlib.sha1(condition_key.encode()).hexdigest()[:12]
+
+
 def _sample_saver(exp_dir: Path, cond: Condition, sample_ids: set[str]):
     """Callback for evaluate(): keeps the enhanced image, prediction and label of sample images."""
 
     def save(image_id: str, enhanced: np.ndarray, pred: np.ndarray, gt: np.ndarray) -> None:
         if image_id not in sample_ids:
             return
-        base = exp_dir / "samples" / "parts" / cond.key / _safe(image_id)
+        base = exp_dir / "samples" / "parts" / part_dir(cond.key) / _safe(image_id)
         write_image(f"{base}_enh.png", _shrink(enhanced, nearest=False))
         write_label(f"{base}_pred.png", _shrink(pred, nearest=True))
         write_label(f"{base}_gt.png", _shrink(gt, nearest=True))
@@ -344,13 +367,13 @@ def build_sample_grids(exp_dir: Path, records: list[dict[str, Any]]) -> list[Pat
             {
                 p.name[: -len("_enh.png")]
                 for r in recs
-                for p in (parts / r["condition"]).glob("*_enh.png")
+                for p in (parts / part_dir(r["condition"])).glob("*_enh.png")
             }
         )
         for name in image_names:
             rows = []
             for r in sorted(recs, key=_method_order):
-                base = parts / r["condition"] / name
+                base = parts / part_dir(r["condition"]) / name
                 if not Path(f"{base}_enh.png").is_file():
                     continue
                 pred = read_label(f"{base}_pred.png")

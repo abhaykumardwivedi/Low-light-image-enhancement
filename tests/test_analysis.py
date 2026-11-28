@@ -111,6 +111,17 @@ def test_markdown_table():
     assert md.splitlines() == ["| a | b |", "|---|---|", "| 1 | x |"]
 
 
+def test_cli_prints_clear_errors(tmp_path, capsys, scene):
+    from lowlight.datasets import write_image
+
+    write_image(tmp_path / "in.png", scene)
+    code = main(["enhance", "--input", str(tmp_path / "in.png"), "--method", "magic",
+                 "--out", str(tmp_path / "o.png")])  # fmt: skip
+    assert code == 2
+    assert capsys.readouterr().err.startswith("Error: Unknown enhancement method 'magic'")
+    assert main(["run", "--config", str(tmp_path / "missing.yaml")]) == 2
+
+
 def test_cli_run_analyse_and_report(fake_cfg_path, tmp_path):
     roots = yaml.safe_load(fake_cfg_path.read_text())["datasets"]
     cfg_path = tmp_path / "exp.yaml"

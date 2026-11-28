@@ -58,8 +58,20 @@ def e1_like(fake_cfg_path, tmp_path, name="t_real"):
 def test_condition_keys_are_stable():
     a = make_condition("m", "clahe", {"tile_grid": 8, "clip_limit": 2.0})
     b = make_condition("m", "clahe", {"clip_limit": 2, "tile_grid": 8.0})
-    assert a.key == b.key == "m__real__clahe__clip_limit-2_tile_grid-8"
+    assert a.key == b.key == "m__real__clahe__clip2_tile8"
     assert make_condition("m", "none", {}, "L3", noise=False).key == "m__L3-nonoise__none__default"
+    long = make_condition(
+        "m",
+        "adaptive_gamma_clahe",
+        {"target_mean": 0.45, "min_gamma": 0.25, "max_gamma": 1.0, "clip_limit": 2, "tile_grid": 8},
+    )
+    other = make_condition(
+        "m",
+        "adaptive_gamma_clahe",
+        {"target_mean": 0.45, "min_gamma": 0.25, "max_gamma": 1.0, "clip_limit": 3, "tile_grid": 8},
+    )
+    assert len(long.key.split("__")[-1]) <= 32  # short enough for Windows paths
+    assert long.key != other.key  # but still unique
 
 
 def test_smoke_run_writes_every_output(fake_cfg_path, tmp_path):

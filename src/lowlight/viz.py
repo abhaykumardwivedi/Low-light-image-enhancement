@@ -170,7 +170,8 @@ def plot_miou_bars(
     ax.set_ylabel("mIoU (%)")
     ax.set_title(title)
     for i, v in enumerate(m):
-        ax.text(i, v + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
+        top = v + (hi[i] if np.isfinite(hi[i]) else 0)  # label above the error bar
+        ax.text(i, top + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
     save_figure(fig, path_without_ext)
     plt.close(fig)
 
@@ -363,6 +364,7 @@ def plot_selector_bars(
     ax.set_ylabel("mIoU (%)")
     ax.set_title(title)
     for i, v in enumerate(m):
-        ax.text(i, v + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
+        top = v + (hi[i] if np.isfinite(hi[i]) else 0)  # label above the error bar
+        ax.text(i, top + 0.5, f"{v:.1f}", ha="center", va="bottom", fontsize=8)
     save_figure(fig, path_without_ext)
     plt.close(fig)

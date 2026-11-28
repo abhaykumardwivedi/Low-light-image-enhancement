@@ -184,7 +184,16 @@ def main(argv: list[str] | None = None) -> int:
         level=logging.INFO if args.verbose else logging.WARNING,
         format="%(levelname)s %(name)s: %(message)s",
     )
-    return args.func(args)
+    try:
+        return args.func(args)
+    except (ValueError, KeyError, FileNotFoundError, NotImplementedError) as e:
+        # Mistakes in settings or files: one clear line instead of a long traceback.
+        # (ConfigError and DatasetNotFoundError are subclasses of these.) Use -v to see details.
+        if args.verbose:
+            raise
+        message = e.args[0] if isinstance(e, KeyError) and e.args else e
+        print(f"Error: {message}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

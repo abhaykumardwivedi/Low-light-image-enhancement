@@ -22,6 +22,7 @@ from lowlight.labels import CLASSES
 from lowlight.runner import (
     METHOD_ORDER,
     experiment_dir,
+    now,
     read_csv,
     run_log,
     write_csv,
@@ -343,7 +344,7 @@ def run_classwise(cfg: dict[str, Any]) -> Path:
         ranking.sort(key=lambda r: -r["mean_delta"] if np.isfinite(r["mean_delta"]) else math.inf)
         write_csv(exp_dir / "class_ranking.csv", ranking)
         chart_classwise(exp_dir)
-        write_meta(exp_dir, cfg, {"missing_sources": missing})
+        write_meta(exp_dir, cfg, {"missing_sources": missing, "end": now()})
     return exp_dir
 
 

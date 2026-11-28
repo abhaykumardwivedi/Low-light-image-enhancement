@@ -38,6 +38,7 @@ from lowlight.runner import (
     load_best_params,
     load_cms,
     make_condition,
+    now,
     read_csv,
     resolve_params,
     run_conditions,
@@ -449,6 +450,8 @@ def run_selector_experiment(cfg: dict[str, Any], factory=None) -> Path:
                 "saved_kind": kind,
                 "n_train": len(data["train"]),
                 "n_eval": n_eval,
+                "dataset": {"name": ds_name, "split": splits["eval"], "n_images": n_eval},
+                "end": now(),
             },
         )
     return exp_dir
