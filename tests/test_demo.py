@@ -1,0 +1,127 @@
+"""Demo logic and the Streamlit page (run headless with Streamlit's AppTest)."""
+
+import io
+import json
+import sys
+import zipfile
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytest
+
+from lowlight import demo
+from lowlight.datasets import write_image, write_label
+from lowlight.models import BrightnessSegmenter
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def png_bytes(img: np.ndarray) -> bytes:
+    if img.ndim == 3 and img.shape[2] == 3:
+        img = cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
+    return cv2.imencode(".png", img)[1].tobytes()
+
+
+def test_decode_image_handles_formats(scene):
+    rgb = demo.decode_image(png_bytes(scene))
+    assert np.array_equal(rgb, scene)  # BGR on disk -> RGB in memory
+    gray = demo.decode_image(png_bytes(scene[..., 0]))
+    assert gray.shape == (*scene.shape[:2], 3)
+    rgba = cv2.cvtColor(cv2.cvtColor(scene, cv2.COLOR_RGB2BGR), cv2.COLOR_BGR2BGRA)
+    assert demo.decode_image(cv2.imencode(".png", rgba)[1].tobytes()).shape == scene.shape
+    sixteen = scene[..., 0].astype(np.uint16) * 257
+    assert demo.decode_image(cv2.imencode(".png", sixteen)[1].tobytes()).dtype == np.uint8
+
+
+def test_decode_image_rejects_bad_input():
+    with pytest.raises(demo.DemoInputError):
+        demo.decode_image(b"this is not an image")
+    with pytest.raises(demo.DemoInputError):
+        demo.decode_image(b"")
+    with pytest.raises(demo.DemoInputError, match="too small"):
+        demo.decode_image(png_bytes(np.zeros((10, 10, 3), np.uint8)))
+
+
+def test_downscale():
+    img = np.zeros((1000, 3000, 3), np.uint8)
+    assert demo.downscale(img).shape == (341, 1024, 3)
+    small = np.zeros((100, 200, 3), np.uint8)
+    assert demo.downscale(small) is small
+
+
+def test_decode_mask_checks():
+    mask = np.zeros((40, 60), np.uint8)
+    mask[:5] = 10
+    mask[0, 0] = 255
+    out = demo.decode_mask(png_bytes(mask), (40, 60), (20, 30))
+    assert out.shape == (20, 30) and set(np.unique(out)) <= {0, 10, 255}
+    with pytest.raises(demo.DemoInputError, match="same size"):
+        demo.decode_mask(png_bytes(mask), (50, 60), (50, 60))
+    bad = mask.copy()
+    bad[1, 1] = 40
+    with pytest.raises(demo.DemoInputError, match="trainIds"):
+        demo.decode_mask(png_bytes(bad), (40, 60), (40, 60))
+    colour = np.zeros((40, 60, 3), np.uint8)
+    colour[..., 0] = 128
+    with pytest.raises(demo.DemoInputError, match="colour"):
+        demo.decode_mask(png_bytes(colour), (40, 60), (40, 60))
+
+
+def test_run_methods_tables_and_zip(scene):
+    gt = BrightnessSegmenter().predict(scene)
+    results = demo.run_methods(
+        scene, [("none", {}), ("gamma", {"gamma": 0.5})], BrightnessSegmenter(), gt
+    )
+    assert [r.method for r in results] == ["none", "gamma"]
+    assert results[0].scores["miou"] == pytest.approx(1.0)  # same "model" made the labels
+    table = demo.score_table(results)
+    assert table[0]["best"] == "yes" and len(demo.timing_table(results)) == 2
+    data = demo.results_zip(scene, results, {"model": "dummy"})
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        names = set(z.namelist())
+        assert {"input.png", "legend.png", "gamma/enhanced.png", "gamma/mask_trainids.png"} <= names
+        assert json.loads(z.read("results.json"))["model"] == "dummy"
+    assert demo.label("gamma", {"gamma": 0.5}) == "gamma (gamma=0.5)"
+
+
+def test_histogram_and_feature_text(scene):
+    pytest.importorskip("matplotlib")
+    from lowlight.features import compute_features
+
+    fig = demo.histogram_figure({"input": scene, "gamma": scene})
+    assert fig is not None
+    assert len(demo.feature_sentences(compute_features(scene))) == 7
+
+
+@pytest.fixture
+def samples_dir(tmp_path, scene, monkeypatch):
+    d = tmp_path / "samples"
+    big = cv2.resize(scene, (192, 128))
+    write_image(d / "night1.png", big // 3)
+    write_label(d / "night1_gt.png", BrightnessSegmenter().predict(big // 3))
+    monkeypatch.setenv("LOWLIGHT_SAMPLES", str(d))
+    return d
+
+
+def test_streamlit_page_runs_with_test_model(samples_dir):
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+
+    sys.path.insert(0, str(REPO / "src"))
+    at = AppTest.from_file(str(REPO / "app" / "streamlit_app.py"), default_timeout=60)
+    at.run()
+    assert not at.exception
+    at.sidebar.selectbox[0].select("night1.png")
+    at.sidebar.selectbox[1].select("Test model (no download, not a real model)")
+    at.run()
+    assert not at.exception, at.exception
+    assert not at.error, [e.value for e in at.error]
+    headers = [h.value for h in at.subheader]
+    assert "2. Accuracy against the ground truth" in headers  # the sample's _gt.png was used
+
+    at.sidebar.toggle[0].set_value(True)  # auto-select
+    at.sidebar.toggle[1].set_value(True)  # darken first
+    at.run()
+    assert not at.exception, at.exception
+    assert "5. Why this method was chosen" in [h.value for h in at.subheader]

@@ -81,6 +81,8 @@ def _cmd_run(args: argparse.Namespace) -> int:
         overrides["limit"] = args.limit
     if args.results_root:
         overrides["paths"] = {"results_root": str(args.results_root)}
+    if args.short_side:
+        overrides["inference_short_side"] = args.short_side
     cfg = load_config(args.config, overrides)
     if args.dataset:
         cfg["dataset"] = {**cfg.get("dataset", {}), "name": args.dataset}
@@ -159,6 +161,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--models", nargs="+", help="use these models instead, e.g. segformer_b0")
     p.add_argument("--experiment", help="results folder name (default: from the config)")
     p.add_argument("--results-root", type=Path, help="write results here (e.g. on Google Drive)")
+    p.add_argument("--short-side", type=int, help="inference size (default 512; 1024 on a GPU)")
     p.add_argument("--analyse", action="store_true", help="also make the charts afterwards")
     p.set_defaults(func=_cmd_run)
 

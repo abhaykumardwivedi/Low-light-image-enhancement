@@ -91,6 +91,15 @@ def test_second_run_does_no_work_and_gives_identical_csvs(fake_cfg_path, tmp_pat
         assert (out / n).read_text() == text
 
 
+def test_resume_refuses_a_different_protocol(fake_cfg_path, tmp_path):
+    cfg = e1_like(fake_cfg_path, tmp_path)
+    run_conditions(cfg, CountingFactory(), progress=False)
+    with pytest.raises(ValueError, match="inference_short_side"):
+        run_conditions({**cfg, "inference_short_side": 1024}, CountingFactory(), progress=False)
+    with pytest.raises(ValueError, match="limit"):
+        run_conditions({**cfg, "limit": 1}, CountingFactory(), progress=False)
+
+
 def test_darkness_levels_and_noise_ablation(fake_cfg_path, tmp_path):
     cfg = make_cfg(
         fake_cfg_path,

@@ -453,3 +453,222 @@ if src.is_dir():
     print((src / "summary.csv").read_text())
 """)
 save("colab_model_check.ipynb")
+
+
+# =============================================================================================
+# notebooks/colab_run.ipynb (M4-M5): every experiment
+# =============================================================================================
+
+MODEL_SETUP = r"""
+TRANSFORMERS_VERSION = "5.23.0"  # the version pinned in requirements.txt
+r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", f"transformers=={TRANSFORMERS_VERSION}",
+                    "scikit-learn", "scipy", "matplotlib", "tqdm", "joblib"], capture_output=True, text=True)
+print(r.stdout[-1500:], r.stderr[-1500:])
+check = subprocess.run([sys.executable, "-c", "import torch, transformers; "
+                        "print('torch', torch.__version__, '| transformers', transformers.__version__, "
+                        "'| GPU:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'NONE')"],
+                       capture_output=True, text=True)
+print(check.stdout, check.stderr[-2000:])
+if "GPU: NONE" in check.stdout:
+    print("WARNING: no GPU. Use Runtime -> Change runtime type -> T4 GPU, then run all again.")
+"""
+
+UNPACK_DATA = r"""
+for z in sorted(DATA_DRIVE.glob("*.zip")):
+    marker = REPO / "data" / f".{z.stem}_unpacked"
+    if not marker.exists():
+        print("Unpacking", z.name)
+        dp.unzip_to(z, REPO / "data")
+        marker.touch()
+print(subprocess.run([sys.executable, "-m", "lowlight.cli", "check-data"], cwd=REPO,
+                     capture_output=True, text=True).stdout)
+"""
+
+md(r"""
+# Run every experiment on Google Colab (E3 -> E1 -> E2 -> E4 -> E5 -> E6 -> E7)
+
+Runs the full experiments with the free Colab GPU and writes every result **directly to your Drive**
+(`My Drive/lowlight-seg/results/`). If Colab disconnects, just run all cells again: finished parts are
+skipped (the runner is resumable), so nothing is lost.
+
+**Use a GPU:** *Runtime -> Change runtime type -> T4 GPU*, then *Runtime -> Run all*.
+Run `colab_data_setup.ipynb` first (once). Rough times on a T4: E3 about 1 hour, E1 about 30 minutes,
+E2 about 2-3 hours, E5 about 15 minutes, E6 about 1 hour. Free Colab sessions last a few hours, so the
+whole list may need two or three sessions: simply press *Run all* again.
+
+At the end, download `results_for_laptop.zip` from `My Drive/lowlight-seg/` and unzip it into the
+project's `results/` folder on the laptop, then run `python -m lowlight.cli report-assets` there.
+""")
+cells.extend(dict(c) for c in SETUP_CELLS)
+md("## 3. Install the model libraries")
+code(MODEL_SETUP)
+md("## 4. Unpack the prepared data")
+code(UNPACK_DATA)
+
+md(r"""
+## 5. Settings
+
+* `NIGHT`: the real-night dataset. ACDC night is the main one; if it is not available yet, NightCity is used.
+* `SHORT_SIDE`: inference size. 512 is the CPU default and the size of the sanity check; keep it the same
+  for every experiment so all numbers are comparable.
+* `LIMIT`: `None` = full experiments. Set e.g. `20` for a quick trial run (results then go to `*_dev` folders).
+""")
+code(r"""
+NIGHT = "acdc_night" if (REPO / "data" / "acdc").is_dir() else "nightcity"
+HAVE_CITYSCAPES = (REPO / "data" / "cityscapes").is_dir()
+HAVE_DARKZURICH = (REPO / "data" / "darkzurich").is_dir()
+SHORT_SIDE = 512
+LIMIT = None
+SUFFIX = "" if LIMIT is None else "_dev"
+
+def run_exp(config, name, extra=()):
+    args = [sys.executable, "-m", "lowlight.cli", "run", "--config", f"configs/experiments/{config}.yaml",
+            "--results-root", str(RESULTS_DRIVE), "--short-side", str(SHORT_SIDE),
+            "--experiment", name + SUFFIX, "--analyse", *extra]
+    if LIMIT is not None:
+        args += ["--limit", str(LIMIT)]
+    print("Running", name, "...")
+    r = subprocess.run(args, cwd=REPO, capture_output=True, text=True)
+    print(r.stdout[-4000:], r.stderr[-4000:])
+    if r.returncode != 0:
+        raise RuntimeError(f"{name} failed (see the messages above). Fix it, then run this cell again.")
+
+print("Night dataset:", NIGHT, "| Cityscapes:", HAVE_CITYSCAPES, "| Dark Zurich:", HAVE_DARKZURICH)
+""")
+
+md(r"""
+## 6. E3: parameter sweep on the night TRAIN split (picks the parameters for everything else)
+""")
+code(r"""
+run_exp("e3_param_sweep", "e3_param_sweep", ["--dataset", NIGHT])
+""")
+
+md("## 7. E1: real-night baseline on the night VAL split (three models)")
+code(r"""
+run_exp("e1_real_night", "e1_real_night", ["--dataset", NIGHT])
+""")
+
+md("## 8. E2: controlled darkness on Cityscapes val (only if Cityscapes was downloaded)")
+code(r"""
+if HAVE_CITYSCAPES:
+    run_exp("e2_controlled_darkness", "e2_controlled_darkness")
+else:
+    print("Cityscapes not available yet - E2 skipped.")
+""")
+
+md("## 9. E4: class-wise analysis (no model, re-uses E1 and E2)")
+code(r"""
+run_exp("e4_classwise", "e4_classwise")
+""")
+
+md("## 10. E5: speed (GPU runtime now; run this cell again on a CPU runtime for the CPU column)")
+code(r"""
+import torch
+device_tag = "gpu" if torch.cuda.is_available() else "cpu"
+run_exp("e5_speed", f"e5_speed_{device_tag}" if device_tag == "cpu" else "e5_speed", ["--dataset", NIGHT])
+""")
+
+md("## 11. E6: adaptive selector (trained on night train, compared on night val)")
+code(r"""
+run_exp("e6_selector", "e6_selector", ["--dataset", NIGHT])
+sel = REPO / "weights" / "selector.joblib"
+if sel.is_file():
+    (DRIVE / "weights").mkdir(exist_ok=True)
+    shutil.copy2(sel, DRIVE / "weights" / "selector.joblib")
+    print("Selector saved to", DRIVE / "weights" / "selector.joblib")
+""")
+
+md("## 12. E7 (stretch): cross-dataset check on Dark Zurich val")
+code(r"""
+if HAVE_DARKZURICH:
+    run_exp("e7_cross_dataset", "e7_cross_dataset")
+else:
+    print("Dark Zurich not available - E7 skipped (it is a stretch goal).")
+""")
+
+md(r"""
+## 13. Report assets and the zip for the laptop
+
+Builds every final table and figure into `results/report_assets/` on Drive, then packs the results
+(without the large confusion-matrix files) into `My Drive/lowlight-seg/results_for_laptop.zip`.
+""")
+code(r"""
+r = subprocess.run([sys.executable, "-m", "lowlight.cli", "report-assets", "--results-root", str(RESULTS_DRIVE),
+                    "--no-readme"], cwd=REPO, capture_output=True, text=True)
+print(r.stdout[-3000:], r.stderr[-3000:])
+
+out_zip = DRIVE / "results_for_laptop.zip"
+with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as z:
+    for f in RESULTS_DRIVE.rglob("*"):
+        rel = f.relative_to(RESULTS_DRIVE)
+        if f.is_file() and not {"cm", "conditions", "parts"} & set(rel.parts):
+            z.write(f, rel.as_posix())
+print("Download", out_zip, "and unzip it into the project's results/ folder.")
+print((RESULTS_DRIVE / "report_assets" / "RESULTS.md").read_text()[:4000])
+""")
+save("colab_run.ipynb")
+
+
+# =============================================================================================
+# notebooks/colab_demo.ipynb (M6): the Streamlit demo with the real models
+# =============================================================================================
+
+md(r"""
+# Streamlit demo on Google Colab (real models, free)
+
+Starts the web demo with the real SegFormer / Mask2Former models on Colab and gives you a public link
+that works for as long as this notebook runs. It uses a free Cloudflare "quick tunnel" (no account).
+
+A CPU runtime is enough for SegFormer-B0 (a few seconds per image); a GPU makes B2 and Mask2Former faster.
+Stop the demo with *Runtime -> Interrupt execution* (the link stops working).
+""")
+cells.extend(dict(c) for c in SETUP_CELLS)
+md("## 3. Install the model libraries and Streamlit")
+code(
+    MODEL_SETUP
+    + r"""
+r = subprocess.run([sys.executable, "-m", "pip", "install", "-q", "streamlit==1.67.0"], capture_output=True, text=True)
+print(r.stderr[-1500:])
+"""
+)
+md("## 4. Sample images and the trained selector")
+code(
+    UNPACK_DATA
+    + r"""
+for name in ("acdc_night", "nightcity"):
+    if (REPO / "data" / name.split("_")[0]).is_dir():
+        print(subprocess.run([sys.executable, "scripts/copy_samples.py", "--dataset", name, "--split", "val", "--n", "6"],
+                             cwd=REPO, capture_output=True, text=True).stdout[-1500:])
+        break
+sel = DRIVE / "weights" / "selector.joblib"
+if sel.is_file():
+    (REPO / "weights").mkdir(exist_ok=True)
+    shutil.copy2(sel, REPO / "weights" / "selector.joblib")
+    print("Using the trained selector from E6.")
+else:
+    print("No trained selector yet: auto-select uses the rule-based selector.")
+"""
+)
+md("## 5. Start the demo and print the public link")
+code(r"""
+import re, time, urllib.request
+
+if not Path("/content/cloudflared").exists():
+    urllib.request.urlretrieve(
+        "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64",
+        "/content/cloudflared")
+    Path("/content/cloudflared").chmod(0o755)
+
+app = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app/streamlit_app.py", "--server.port", "8501",
+                        "--server.headless", "true"], cwd=REPO, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+tunnel = subprocess.Popen(["/content/cloudflared", "tunnel", "--url", "http://localhost:8501"],
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+for line in tunnel.stdout:
+    found = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+    if found:
+        print("Open the demo here:", found.group(0))
+        break
+while app.poll() is None:  # keep the cell running while the demo is in use
+    time.sleep(5)
+""")
+save("colab_demo.ipynb")

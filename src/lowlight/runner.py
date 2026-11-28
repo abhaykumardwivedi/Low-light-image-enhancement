@@ -606,6 +606,25 @@ def subset(dataset: SegDataset, limit: int | None, seed: int) -> SegDataset:
     return SegDataset(dataset.name, dataset.split, select_subset(dataset.samples, limit, seed))
 
 
+def check_same_protocol(exp_dir: Path, cfg: dict[str, Any]) -> None:
+    """Refuse to resume a folder made with a different inference size, seed or image limit.
+
+    Resuming skips finished conditions by name, so mixing settings in one folder would silently
+    compare numbers that were measured differently (PID 9.4: one protocol per comparison).
+    """
+    meta_path = exp_dir / "meta.json"
+    if not meta_path.is_file() or not load_records(exp_dir):
+        return
+    old = json.loads(meta_path.read_text(encoding="utf-8"))
+    for key in ("inference_short_side", "seed", "limit"):
+        if old.get(key) != cfg.get(key):
+            raise ValueError(
+                f"{exp_dir} was made with {key}={old.get(key)!r}, but this run uses "
+                f"{cfg.get(key)!r}. Use another results folder (--experiment <new name>) or "
+                f"delete the old one."
+            )
+
+
 def run_conditions(
     cfg: dict[str, Any],
     factory: SegmenterFactory | None = None,
@@ -627,6 +646,7 @@ def run_conditions(
     factory = factory or default_factory(cfg)
     seed = cfg["seed"]
     start = now()
+    check_same_protocol(exp_dir, cfg)
     with run_log(exp_dir):
         if dataset is None:
             ds = cfg["dataset"]
