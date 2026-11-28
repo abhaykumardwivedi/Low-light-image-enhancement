@@ -5,8 +5,8 @@
 # PyTorch and torchvision are deliberately not listed here, because the right build
 # depends on your hardware (decision D8 in docs/PROGRESS.md).
 #
-# Status: numpy, pyyaml, pytest and ruff were installed and tested in M0. The others are
-# the latest PyPI versions on 2026-11-19 and are verified when first used (decision D9).
+# Status: everything except transformers is installed and tested on the laptop together
+# (2026-11-29, decision D43). transformers (with PyTorch) is installed and tested on Colab.
 
 # Core maths and config
 numpy==2.5.5

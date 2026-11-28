@@ -22,7 +22,7 @@ if str(REPO / "src") not in sys.path:  # works even without `pip install -e .`
 from lowlight import demo  # noqa: E402
 from lowlight.config import load_config, resolve_path  # noqa: E402
 from lowlight.darken import darken  # noqa: E402
-from lowlight.datasets import read_image, read_label  # noqa: E402
+from lowlight.datasets import read_image  # noqa: E402
 from lowlight.viz import colorize, legend  # noqa: E402
 
 SAMPLES = Path(os.environ.get("LOWLIGHT_SAMPLES", REPO / "app" / "samples"))

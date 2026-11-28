@@ -88,3 +88,13 @@ levels, so CLAHE has real detail to work with.
    Fixed gamma uses the same strength for every image. Adaptive gamma measures each image's mean
    lightness and picks the gamma that brings it to a target, so dark images get a stronger boost
    and bright images are left alone.
+
+## Added in M4-M5
+- **`adaptive_gamma_clahe`**: adaptive gamma first, then CLAHE. The rule-based selector uses it for
+  dark images with little noise.
+- **`agcwd`** (stretch goal): Adaptive Gamma Correction with Weighting Distribution (Huang et al.,
+  2013). It works on the V channel of HSV. Each brightness level gets its own gamma, taken from the
+  image's histogram: `gamma(l) = 1 - cdf_w(l)`, where `cdf_w` is the cumulative sum of a flattened
+  histogram (`pdf_w = pdf_max * ((pdf - pdf_min) / (pdf_max - pdf_min)) ** alpha`). Common dark values
+  get a strong lift, bright values almost none.
+  Analogy: gamma correction where every brightness level has its own slider, set from the picture.

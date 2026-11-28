@@ -1,9 +1,20 @@
 # `cli.py`: the command-line interface
 
 ## What it does
-It lets you run project tasks from a terminal with `python -m lowlight.cli <command>`. In M1 the
-only command is `check-data`; `enhance`, `segment`, `run`, `analyse` and `report-assets` are added
-in later milestones.
+It lets you run project tasks from a terminal with `python -m lowlight.cli <command>`:
+
+| Command | What it does |
+|---|---|
+| `check-data [--deep]` | checks dataset folders, counts and image/label pairs |
+| `enhance --input a.png --method clahe --out b.png` | enhances one image |
+| `segment --input a.png --model segformer_b0 --out mask.png` | segments one image |
+| `run --config configs/experiments/e1_real_night.yaml [--limit 20]` | runs an experiment (resumable) |
+| `analyse --exp e1` | rebuilds the charts of one experiment from its saved files |
+| `report-assets` | builds every final table and figure into `results/report_assets/` |
+
+Useful `run` options: `--dataset nightcity` (use NightCity instead of ACDC), `--models dummy` (the
+built-in test model, no PyTorch needed), `--results-root <folder>` (e.g. on Google Drive),
+`--short-side 1024`, `--analyse` (make the charts right after the run).
 
 ## Key idea and analogy
 The CLI is the project's reception desk: you say what you want (`check-data --deep`), and it sends

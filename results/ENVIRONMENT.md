@@ -10,14 +10,23 @@ library versions it actually used.
 - GPU: NVIDIA GeForce RTX 3060 Laptop GPU (plus AMD Radeon integrated graphics)
 - Python: 3.12.10 (python.org build, installed with winget)
 
-## Installed and tested so far (M0)
-| Package | Version |
-|---|---|
-| numpy | 2.5.5 |
-| PyYAML | 6.0.3 |
-| opencv-python-headless | 5.1.0.95 (installed in M1) |
-| pytest | 9.2.0 |
-| ruff | 0.17.5 |
+## Installed and tested on the laptop
+| Package | Version | Since |
+|---|---|---|
+| numpy | 2.5.5 | M0 |
+| PyYAML | 6.0.3 | M0 |
+| pytest | 9.2.0 | M0 |
+| ruff | 0.17.5 | M0 |
+| opencv-python-headless | 5.1.0.95 | M1 |
+| scipy | 1.18.1 | M4 |
+| scikit-learn | 1.9.1 | M5 |
+| joblib | 1.6.0 | M5 |
+| matplotlib | 3.11.2 | M4 |
+| tqdm | 4.70.1 | M4 |
+| Pillow | 13.0.0 | M6 |
+| streamlit | 1.67.0 (brings pandas 3.1.1) | M6 |
 
-## Pinned but not yet installed
-See `requirements.txt`. PyTorch and torchvision: installed only on Google Colab (decision D15). The Colab versions are recorded here after the first Colab run.
+## Colab only
+PyTorch, torchvision and transformers 5.23.0 are installed only on Google Colab (decision D15).
+The Colab versions are recorded in each experiment's `meta.json` and in
+`My Drive/lowlight-seg/results/colab_env_*.json`.

@@ -79,3 +79,9 @@ Loading a model takes seconds, so each one is loaded once and reused.
 5. **How do you make sure the model's class order matches yours?**
    `check_id2label` compares the model's class names with our 19 classes when it is loaded and stops
    with an error if they do not match.
+
+## The test model (`dummy`)
+`BrightnessSegmenter` (model key `dummy`) labels each pixel only by its lightness: dark -> road,
+middle -> building, bright -> sky. It is **not** a real model and its scores mean nothing for the
+research questions. It exists so that the runner, the selector, the charts and the demo can be run
+end to end on a laptop without PyTorch, and it is used by the automatic tests.

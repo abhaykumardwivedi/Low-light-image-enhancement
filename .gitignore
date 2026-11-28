@@ -36,6 +36,8 @@ results/**/cm/
 results/**/*.npy
 results/**/*.npz
 results/**/run.log
+# pipeline trials with the test model (never real results)
+results_test/
 # per-condition working files (the runner's resume markers); the aggregated CSVs are kept
 results/**/conditions/
 

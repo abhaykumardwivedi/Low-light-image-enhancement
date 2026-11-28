@@ -4,7 +4,14 @@
 - **Current milestone:** M1 (data layer). Code is DONE and tested; waiting for dataset access and a run of `notebooks/colab_data_setup.ipynb`, then the `check-data` table is copied here. M1 is tagged only after the real counts (400 / 106 / 500) are confirmed.
 - **M2 (enhancement and darkening):** code DONE and tested (138 tests). Waiting for real data only for the calibration run + figure (`scripts/calibrate_darkness.py`, on Colab; needs a night train split and Cityscapes val).
 - **M3 (segmentation and metrics):** code DONE and tested locally (171 tests). Waiting for a run of `notebooks/colab_model_check.ipynb` (GPU) for the slow model tests, the NightCity model scores and the example grids. The Cityscapes sanity check (B0 >= ~65% mIoU) waits for the Cityscapes account.
-- **Next:** M4 (runner + experiments). The runner can be built and tested with fake data now.
+- **M4-M7 (experiments, selector, demo, report assets):** code DONE and tested (2026-11-29). Every step runs end to end on the laptop with the built-in test model; the real runs need the data on Colab.
+- **Next (needs data and a Colab GPU, no more coding):**
+  1. `colab_data_setup.ipynb` (once) -> copy the `check-data` table here (closes M1).
+  2. `colab_model_check.ipynb` -> slow model tests + sanity check (closes M3).
+  3. `scripts/calibrate_darkness.py` on Colab (closes M2; needs a night train split and Cityscapes val).
+  4. `colab_run.ipynb` -> E3, E1, E2, E4, E5, E6, E7 (closes M4-M5).
+  5. Download `results_for_laptop.zip`, unzip into `results/`, run `python -m lowlight.cli report-assets` (closes M7).
+  6. `colab_demo.ipynb` for screenshots of the demo with the real models (closes M6).
 
 ## Done
 ### M0 (2026-11-19)
@@ -40,6 +47,26 @@
 - `viz.py` (colorize, overlay, error map, comparison grid, legend, histogram chart, colour-blind method colours), CLI `enhance` and `segment`.
 - `scripts/model_check.py` (scores + sanity rule + example grids), `scripts/build_notebooks.py` (source of both Colab notebooks), `notebooks/colab_model_check.ipynb`.
 - Tests: `test_metrics.py` (hand-made 4x4 example), `test_stats.py` (CI contains the true difference), `test_viz.py`, `test_models.py` (slow real-model tests for Colab), `test_evaluate.py`, `test_model_check_script.py`. Explanations: `metrics.md`, `stats.md`, `models.md`.
+
+### M4 (2026-11-29, code part)
+- `runner.py`: conditions from YAML (methods / fixed params / grids / `from_best`), per-model image limits, darkness levels + noise ablation, resumable per-condition saving (`cm/*.npz`, `conditions/*.csv|json`), aggregation into `summary.csv` (mIoU with bootstrap CI, change vs none with paired CI + Wilcoxon), `per_image.csv`, `per_class.csv`, `meta.json`, `run.log`, sample comparison grids, `best_params.json` (E3), protocol guard, speed experiment (E5).
+- `timing.py` (warm-up + median timing, GPU sync). `analysis.py` (charts for E1/E2/E3/E5/E6 from saved files; E4 class-wise deltas + ranking + heatmaps). New charts in `viz.py`.
+- Configs `configs/experiments/e1`-`e7`. CLI `run`, `analyse`, `report-assets`. `notebooks/colab_run.ipynb`.
+- New methods `adaptive_gamma_clahe` (for the rule) and `agcwd` (stretch). Test model `dummy` (`BrightnessSegmenter`).
+- Tests: `test_runner.py` (smoke, resume = no work + identical CSVs, levels/ablation, sweep + params_from, protocol guard, speed), `test_timing.py`, `test_analysis.py`, `test_notebooks.py`.
+- Explanations: `runner.md`, `timing.md`, `analysis.md`, `viz.md`; `docs/EXPERIMENTS.md` complete.
+
+### M5 (2026-11-29, code part)
+- `selector.py`: oracle labels with the 0.5-point "prefer none" margin, rule-based selector with thresholds searched on train, decision tree (depth 3) + random forest with 5-fold CV, E6 comparison (none / best fixed chosen on train / rule / tree / forest / oracle) with bootstrap CIs, `weights/selector.joblib`, decision-tree figure, plain-English explanation of each choice.
+- Tests: `test_selector.py` (rule choices, learned selector on a tiny table, full E6 run). Explanation: `selector.md`.
+
+### M6 (2026-11-29, code part)
+- `app/streamlit_app.py` (upload or sample, model choice, methods + sliders, darken toggle, auto-select with reasons, GT scores, histograms, timing, ZIP download) and `src/lowlight/demo.py` (input checks, run, tables, ZIP).
+- `scripts/copy_samples.py`, `notebooks/colab_demo.ipynb` (real models + free public link).
+- Tests: `test_demo.py` (input handling, tables, ZIP, and the page itself with Streamlit AppTest). Explanation: `demo.md`.
+
+### M7 (2026-11-29, code part)
+- `report.py` + `scripts/make_report_assets.py`: every table as CSV + Markdown, every figure as PNG + PDF, `RESULTS.md`, README results section generated between markers ("not yet run" until results exist).
 
 ## Open problems / waiting
 - Dataset access: ACDC and Cityscapes registration (personal email, D20). Blocks the M1 checkpoint.
@@ -92,3 +119,14 @@
 | 2026-11-19 | D39 | Comparison grids and legends are drawn with OpenCV (no matplotlib); only charts use matplotlib (imported lazily). | Pictures can be made and tested on the laptop. |
 | 2026-11-19 | D40 | GitHub repo `https://github.com/abhaykumardwivedi/Low-light-image-enhancement` added as remote `origin`. Datasets, weights and result images are never in Git (.gitignore), so a push contains only code, docs and small CSV/JSON. | Backup and easier Colab setup. |
 | 2026-11-19 | D41 | The GitHub repo is **public** (replaces D16/D21). Colab can get the code with `git clone` instead of a zip. Git history was restarted from one clean commit. | Public repo is fine for the group; no token needed in Colab. |
+| 2026-11-29 | D42 | All remaining milestones (M4-M7) were built in one go without stopping at each checkpoint. Each milestone is tagged `mN-done` only after its real run on Colab. | Group decision to finish all code first; the data runs follow. |
+| 2026-11-29 | D43 | Light analysis packages (scipy, scikit-learn, joblib, matplotlib, tqdm, Pillow, streamlit) installed on the laptop at the pinned versions; still no PyTorch on the laptop. | Needed to test the selector, charts, report assets and demo locally. |
+| 2026-11-29 | D44 | Per-condition results are stored as one compressed `.npz` per condition (image ids + all per-image confusion matrices) instead of one file per image. | Same information, far fewer files on Drive (E2 alone would be about 18,000 files). |
+| 2026-11-29 | D45 | Built-in test model `dummy` (labels pixels by brightness). Used by tests and for laptop trials of the whole pipeline; never used for real results (separate `results_test/` folder, ignored by Git). | Lets every step run without PyTorch or downloads. |
+| 2026-11-29 | D46 | New method `adaptive_gamma_clahe` added: the rule-based selector's "gamma + CLAHE with the adaptive gamma" (PID 9.8) needs it as a real method. `agcwd` (stretch goal) implemented and included in E1, E3 and E5. | PID 9.8 and Section 3 stretch goals. |
+| 2026-11-29 | D47 | The runner refuses to resume a results folder made with a different inference size, seed or image limit. | PID 9.4: one protocol per comparison. |
+| 2026-11-29 | D48 | E4 uses E1 (real night) and E2 at L2, L3 and L4 as sources. | The classes most affected by darkness show up at the darker levels. |
+| 2026-11-29 | D49 | E6 runs every candidate on train and val inside `results/e6_selector/{train,eval}`; the "best fixed" method is chosen on train. Candidates: none, gamma, clahe, gamma_clahe, adaptive_gamma, adaptive_gamma_clahe. The saved selector is the tree unless the forest's CV accuracy is more than 5 points higher. | Keeps the evaluation split untouched until the final comparison; the tree can be explained in the viva. |
+| 2026-11-29 | D50 | Demo with real models runs on Colab through a free Cloudflare quick tunnel (`colab_demo.ipynb`); the laptop can run the app with the test model. | Cloud-only rule (D15) and zero cost (D18). |
+| 2026-11-29 | D51 | Code still reaches Colab as the zip from `scripts/pack_code.ps1` (no push to GitHub until the group decides). | Group decision: keep everything local for now. |
+| 2026-11-29 | D52 | DeepLabV3 (mapped classes) and Zero-DCE++ stretch goals not implemented. | Optional in the PID; time is better spent on the real runs. |
