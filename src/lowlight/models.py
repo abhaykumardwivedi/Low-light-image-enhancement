@@ -62,6 +62,25 @@ class DummySegmenter:
         return cv2.resize(self._mask, (w, h), interpolation=cv2.INTER_NEAREST)
 
 
+class BrightnessSegmenter:
+    """A tiny rule-based "model" for testing the whole pipeline without PyTorch or downloads.
+
+    It labels each pixel only from its lightness: dark -> road, middle -> building, bright -> sky.
+    Its scores mean nothing for the research question; it exists so that the runner, selector,
+    charts and demo can be run end to end on any laptop (model key "dummy").
+    """
+
+    name = "dummy"
+    num_classes = NUM_CLASSES
+
+    def predict(self, img_rgb_uint8: np.ndarray) -> np.ndarray:
+        lum = cv2.cvtColor(img_rgb_uint8, cv2.COLOR_RGB2LAB)[..., 0]
+        out = np.full(lum.shape, 2, dtype=np.uint8)  # building
+        out[lum < 85] = 0  # road
+        out[lum >= 170] = 10  # sky
+        return out
+
+
 def resize_short_side(img: np.ndarray, short_side: int) -> np.ndarray:
     """Resize so min(height, width) == short_side, keeping the aspect ratio.
 
@@ -187,8 +206,13 @@ def load_segmenter(name: str, short_side: int = 512, device: str = "auto") -> HF
     return HFSegmenter(name, short_side, device)
 
 
-def segmenter_from_config(cfg: dict, name: str) -> HFSegmenter:
-    """Load a model with the inference size and device from the config."""
+def segmenter_from_config(cfg: dict, name: str) -> HFSegmenter | BrightnessSegmenter:
+    """Load a model with the inference size and device from the config.
+
+    The key "dummy" gives the BrightnessSegmenter test model (no PyTorch needed).
+    """
+    if name == "dummy":
+        return BrightnessSegmenter()
     if cfg.get("sliding_window"):
         raise NotImplementedError("sliding_window is not implemented yet (decision D35)")
     return load_segmenter(name, cfg["inference_short_side"], cfg["device"])

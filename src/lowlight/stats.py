@@ -59,6 +59,23 @@ def paired_bootstrap(
     return float(observed), float(low), float(high)
 
 
+def bootstrap_ci(
+    cms: np.ndarray, n_boot: int = 1000, seed: int = 42, ci: float = 0.95
+) -> tuple[float, float]:
+    """Bootstrap CI for the dataset mIoU of ONE method (used for error bars in the E1 chart)."""
+    n = cms.shape[0]
+    if n == 0:
+        return float("nan"), float("nan")
+    rng = np.random.default_rng(seed)
+    vals = np.empty(n_boot)
+    for b in range(n_boot):
+        weights = np.bincount(rng.integers(0, n, n), minlength=n).astype(np.float64)
+        vals[b] = dataset_miou(cms, weights)
+    tail = (1 - ci) / 2 * 100
+    low, high = np.nanpercentile(vals, [tail, 100 - tail])
+    return float(low), float(high)
+
+
 def wilcoxon_p(per_image_method: np.ndarray, per_image_base: np.ndarray) -> float:
     """Two-sided Wilcoxon signed-rank p-value on per-image mIoU (pairs with a NaN are dropped).
 

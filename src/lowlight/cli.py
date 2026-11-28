@@ -1,7 +1,7 @@
 """Command-line entry points: `python -m lowlight.cli <command>` (PID Section 9.11).
 
-Commands so far: `check-data` (M1), `enhance` and `segment` (M3). `run`, `analyse` and
-`report-assets` are added in later milestones.
+Commands: `check-data`, `enhance`, `segment`, `run` (any experiment config), `analyse`
+(rebuild charts from saved files) and `report-assets` (every final table and figure).
 """
 
 from __future__ import annotations
@@ -73,6 +73,54 @@ def _cmd_segment(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_run(args: argparse.Namespace) -> int:
+    from lowlight.runner import run_experiment
+
+    overrides: dict = {}
+    if args.limit is not None:
+        overrides["limit"] = args.limit
+    if args.results_root:
+        overrides["paths"] = {"results_root": str(args.results_root)}
+    cfg = load_config(args.config, overrides)
+    if args.dataset:
+        cfg["dataset"] = {**cfg.get("dataset", {}), "name": args.dataset}
+    if args.models:
+        if "model" in cfg:  # the selector experiment uses a single model
+            cfg["model"] = args.models[0]
+        cfg["models"] = args.models
+    if args.experiment:
+        cfg["experiment"] = args.experiment
+    out = run_experiment(cfg)
+    print(f"Results saved in {out}")
+    if args.analyse:
+        from lowlight.analysis import analyse
+
+        for p in analyse(cfg):
+            print(f"Chart: {p}.png")
+    return 0
+
+
+def _cmd_analyse(args: argparse.Namespace) -> int:
+    from lowlight.analysis import analyse_by_name
+
+    overrides = {"paths": {"results_root": str(args.results_root)}} if args.results_root else None
+    charts = analyse_by_name(args.exp, overrides)
+    if not charts:
+        print("No charts made: the experiment has no result files yet (not yet run).")
+    for p in charts:
+        print(f"Chart: {p}.png")
+    return 0
+
+
+def _cmd_report_assets(args: argparse.Namespace) -> int:
+    from lowlight.report import make_report_assets
+
+    overrides = {"paths": {"results_root": str(args.results_root)}} if args.results_root else None
+    out = make_report_assets(load_config(None, overrides), update_readme=not args.no_readme)
+    print(f"Report assets written to {out} (see RESULTS.md there)")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Create the argument parser with one sub-command per task."""
     parser = argparse.ArgumentParser(prog="python -m lowlight.cli")
@@ -103,6 +151,26 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--overlay", type=Path, help="also save the mask blended over the image")
     p.add_argument("--mask-out", type=Path, help="also save the raw trainId mask PNG")
     p.set_defaults(func=_cmd_segment)
+
+    p = sub.add_parser("run", help="run an experiment config (resumable)")
+    p.add_argument("--config", type=Path, required=True, help="configs/experiments/<name>.yaml")
+    p.add_argument("--limit", type=int, help="use only N images (development runs, e.g. 20)")
+    p.add_argument("--dataset", help="use another dataset, e.g. nightcity instead of acdc_night")
+    p.add_argument("--models", nargs="+", help="use these models instead, e.g. segformer_b0")
+    p.add_argument("--experiment", help="results folder name (default: from the config)")
+    p.add_argument("--results-root", type=Path, help="write results here (e.g. on Google Drive)")
+    p.add_argument("--analyse", action="store_true", help="also make the charts afterwards")
+    p.set_defaults(func=_cmd_run)
+
+    p = sub.add_parser("analyse", help="rebuild tables and charts of one experiment from files")
+    p.add_argument("--exp", required=True, help="e1, e2, ... or a full experiment name")
+    p.add_argument("--results-root", type=Path)
+    p.set_defaults(func=_cmd_analyse)
+
+    p = sub.add_parser("report-assets", help="build every final table and figure for the report")
+    p.add_argument("--results-root", type=Path)
+    p.add_argument("--no-readme", action="store_true", help="do not refresh README.md")
+    p.set_defaults(func=_cmd_report_assets)
     return parser
 
 

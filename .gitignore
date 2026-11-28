@@ -36,6 +36,8 @@ results/**/cm/
 results/**/*.npy
 results/**/*.npz
 results/**/run.log
+# per-condition working files (the runner's resume markers); the aggregated CSVs are kept
+results/**/conditions/
 
 # --- Demo sample images copied from local datasets ---
 app/samples/

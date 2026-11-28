@@ -237,3 +237,64 @@ def adaptive_gamma(
     """
     g = adaptive_gamma_value(img, target_mean, min_gamma, max_gamma)
     return img.copy() if g == 1.0 else apply_gamma(img, g)
+
+
+@register("adaptive_gamma_clahe")
+def adaptive_gamma_clahe(
+    img: np.ndarray,
+    target_mean: float = 0.45,
+    min_gamma: float = 0.25,
+    max_gamma: float = 1.0,
+    clip_limit: float = 2.0,
+    tile_grid: int = 8,
+) -> np.ndarray:
+    """Adaptive gamma first, then CLAHE (used by the rule-based selector, PID 9.8).
+
+    Same idea as gamma_clahe, but the gamma value is picked from the image's own brightness.
+
+    Analogy: auto-brightness, then a gentle local contrast boost.
+    """
+    lifted = adaptive_gamma(img, target_mean, min_gamma, max_gamma)
+    return clahe(lifted, clip_limit=clip_limit, tile_grid=tile_grid)
+
+
+def agcwd_lut(values: np.ndarray, alpha: float = 0.5) -> np.ndarray:
+    """The AGCWD lookup table for one brightness channel (uint8 values).
+
+    Steps (Huang, Cheng and Chiu, IEEE TIP 2013):
+    1. pdf(l) = share of pixels with value l.
+    2. Weighted pdf: pdf_w(l) = pdf_max * ((pdf(l) - pdf_min) / (pdf_max - pdf_min)) ** alpha.
+       alpha < 1 flattens the pdf, so very common values do not dominate.
+    3. cdf_w(l) = cumulative sum of pdf_w, divided by its total.
+    4. Each value gets its own gamma: gamma(l) = 1 - cdf_w(l), and out = 255 * (l/255) ** gamma(l).
+    """
+    hist = np.bincount(values.ravel(), minlength=256).astype(np.float64)
+    pdf = hist / hist.sum()
+    pmin, pmax = pdf.min(), pdf.max()
+    if pmax == pmin:
+        return np.arange(256, dtype=np.uint8)
+    pdf_w = pmax * ((pdf - pmin) / (pmax - pmin)) ** alpha
+    cdf_w = np.cumsum(pdf_w) / pdf_w.sum()
+    gam = 1.0 - cdf_w
+    x = np.arange(256, dtype=np.float64) / 255.0
+    return np.clip(np.rint(255.0 * x**gam), 0, 255).astype(np.uint8)
+
+
+@register("agcwd")
+def agcwd(img: np.ndarray, alpha: float = 0.5) -> np.ndarray:
+    """Adaptive Gamma Correction with Weighting Distribution (stretch goal, PID Section 3).
+
+    Works on the V (value) channel of HSV, so colours are kept. Dark values that are common in the
+    image get a small gamma (strong lift); bright values get a gamma close to 1 (little change).
+
+    Analogy: gamma correction where every brightness level gets its own slider, set from the
+    picture's histogram.
+    """
+    if not alpha > 0:
+        raise ValueError(f"alpha must be > 0, got {alpha}")
+    hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+    v = np.ascontiguousarray(hsv[..., 2])
+    if v.min() == v.max():
+        return img.copy()  # flat image: nothing to stretch
+    hsv[..., 2] = cv2.LUT(v, agcwd_lut(v, alpha))
+    return cv2.cvtColor(hsv, cv2.COLOR_HSV2RGB)

@@ -16,7 +16,16 @@ from lowlight.enhance import (
     register,
 )
 
-METHODS = ["none", "gamma", "he", "clahe", "gamma_clahe", "adaptive_gamma"]
+METHODS = [
+    "none",
+    "gamma",
+    "he",
+    "clahe",
+    "gamma_clahe",
+    "adaptive_gamma",
+    "adaptive_gamma_clahe",
+    "agcwd",
+]
 
 
 def test_all_pid_methods_registered():
@@ -125,3 +134,22 @@ def test_adaptive_gamma_edge_cases(scene):
 def test_duplicate_registration_refused():
     with pytest.raises(ValueError):
         register("gamma")(lambda img: img)
+
+
+def test_agcwd_brightens_a_dark_image(scene):
+    dark = (scene // 4).astype(np.uint8)
+    out = enhance(dark, "agcwd")
+    assert out.mean() > dark.mean()
+
+
+def test_agcwd_lut_is_monotonic():
+    from lowlight.enhance import agcwd_lut
+
+    values = np.random.default_rng(0).integers(0, 80, size=(50, 50), dtype=np.uint8)
+    lut = agcwd_lut(values).astype(int)
+    assert np.all(np.diff(lut) >= 0)  # brighter input never becomes darker output
+
+
+def test_adaptive_gamma_clahe_leaves_bright_flat_image(scene):
+    flat = np.full((10, 10, 3), 200, np.uint8)
+    assert np.array_equal(enhance(flat, "adaptive_gamma_clahe"), flat)

@@ -19,4 +19,7 @@ enhance_defaults:
   gamma: {gamma: 0.5}
   clahe: {clip_limit: 2.0, tile_grid: 8}
   adaptive_gamma: {target_mean: 0.45, min_gamma: 0.25, max_gamma: 1.0}
+  agcwd: {alpha: 0.5}
 viz_sample_ids: []        # filled after first data check
+viz_count: 3              # if viz_sample_ids is empty: grids for the first N images
+n_boot: 1000              # bootstrap rounds for 95% confidence intervals
