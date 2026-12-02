@@ -1,0 +1,20 @@
+# E5: speed (RQ5). Median milliseconds per image for every method and every model.
+# Each measurement: 5 warm-up runs, then 20 timed runs; median per image, then median over images.
+# Run it once on a CPU runtime and once on a GPU runtime to get both columns (device is saved).
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e5_speed.yaml
+
+experiment: e5_speed
+type: speed
+dataset: {name: acdc_night, split: val}
+limit: 50                 # 50 images (fixed subset, same seed every time)
+params_from: e3_param_sweep
+methods: [none, gamma, he, clahe, gamma_clahe, adaptive_gamma, agcwd]
+warmup: 5
+runs: 20
+models: [segformer_b0, segformer_b2, mask2former_swin_t]
+model_images: 10          # models are slow on CPU: time them on the first 10 images
+model_warmup: 2
+model_runs: 5
+accuracy_from: e1_real_night   # mIoU for the speed-vs-accuracy chart
+accuracy_model: segformer_b0

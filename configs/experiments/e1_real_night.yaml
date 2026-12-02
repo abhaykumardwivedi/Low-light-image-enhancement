@@ -1,0 +1,13 @@
+# E1: real-night baseline (RQ1). Headline numbers on ACDC night VAL (106 images).
+# Uses the parameters chosen by E3 (results/e3_param_sweep/best_params.json); without that file
+# the defaults are used and meta.json says so ("params_source": "default").
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e1_real_night.yaml
+
+experiment: e1_real_night
+type: conditions
+dataset: {name: acdc_night, split: val}
+models: [segformer_b0, segformer_b2, mask2former_swin_t]
+levels: [null]
+params_from: e3_param_sweep
+methods: [none, gamma, he, clahe, gamma_clahe, adaptive_gamma, agcwd]
