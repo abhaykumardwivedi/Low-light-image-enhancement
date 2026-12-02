@@ -25,8 +25,6 @@ def _zip(path, names):
 
 def _files(root):
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())
-
-
 def test_extract_acdc_keeps_only_night_train_val(tmp_path):
     z = _zip(
         tmp_path / "acdc.zip",
