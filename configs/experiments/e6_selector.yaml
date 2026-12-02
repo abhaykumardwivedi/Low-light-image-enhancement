@@ -1,0 +1,18 @@
+# E6: adaptive selector (RQ6). Every candidate method is run on ACDC night train AND val with B0.
+# The rule thresholds and the learned classifiers are fitted on TRAIN only, then compared on VAL
+# against: none, the best fixed method (chosen on train), and the oracle (upper bound).
+# Saves the trained selector to weights/selector.joblib (used by the demo's auto-select).
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e6_selector.yaml
+
+experiment: e6_selector
+type: selector
+dataset: {name: acdc_night}
+train_split: train
+eval_split: val
+model: segformer_b0
+params_from: e3_param_sweep
+candidates: [none, gamma, clahe, gamma_clahe, adaptive_gamma, adaptive_gamma_clahe]
+max_depth: 3              # small enough to draw and explain in the viva
+bright_grid: [0.30, 0.35, 0.40, 0.45, 0.50]
+noise_quantiles: [50, 75, 90]

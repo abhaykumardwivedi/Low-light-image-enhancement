@@ -1,0 +1,12 @@
+# E4: class-wise analysis (RQ4). Runs no model: it re-uses the per_class.csv files of E1 and E2
+# and computes the change in IoU (method - none) for every class.
+#
+# Run (after E1 and E2):  python -m lowlight.cli run --config configs/experiments/e4_classwise.yaml
+
+experiment: e4_classwise
+type: classwise
+sources:
+  - {experiment: e1_real_night, level: real}
+  - {experiment: e2_controlled_darkness, level: L2}
+  - {experiment: e2_controlled_darkness, level: L3}
+  - {experiment: e2_controlled_darkness, level: L4}

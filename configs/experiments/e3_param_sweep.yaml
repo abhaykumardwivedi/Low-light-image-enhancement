@@ -1,0 +1,26 @@
+# E3: parameter sweep (PID 9.7). Runs FIRST: it picks the parameters used by E1, E2, E5 and E6.
+# Tuning uses ACDC night TRAIN only, never the evaluation split.
+# Output: results/e3_param_sweep/best_params.json (+ the usual CSV files and sweep charts).
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e3_param_sweep.yaml
+
+experiment: e3_param_sweep
+type: conditions
+dataset: {name: acdc_night, split: train}
+models: [segformer_b0]
+levels: [null]            # null = real night images, no synthetic darkening
+write_best_params: true
+conditions:
+  - {method: none}
+  - {method: he}
+  - method: gamma
+    grid: {gamma: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]}
+  - method: clahe
+    grid: {clip_limit: [1.0, 2.0, 3.0, 4.0], tile_grid: [4, 8, 16]}
+  - method: adaptive_gamma          # decision D6: also tune the adaptive target
+    grid: {target_mean: [0.35, 0.45, 0.55]}
+  - method: agcwd                   # stretch method
+    grid: {alpha: [0.25, 0.5, 0.75]}
+  # Best 3 gamma values x best 3 CLAHE settings, chosen from the rows above.
+  - method: gamma_clahe
+    from_best: {gamma: 3, clahe: 3}
