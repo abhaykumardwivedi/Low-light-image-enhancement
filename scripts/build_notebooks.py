@@ -528,15 +528,21 @@ md(r"""
 * `NIGHT`: the real-night dataset. ACDC night is the main one; if it is not available yet, NightCity is used.
 * `SHORT_SIDE`: inference size. 512 is the CPU default and the size of the sanity check; keep it the same
   for every experiment so all numbers are comparable.
-* `LIMIT`: `None` = full experiments. Set e.g. `20` for a quick trial run (results then go to `*_dev` folders).
+* `TRIAL`: `True` = quick 20-image test run; results go to `*_dev` folders and are NOT used in the report.
+  Set it to `False` for the real results.
+* `LIMIT`: images per split for the real results. `None` = every image. A number (e.g. `300`) uses a fixed,
+  seeded subset to finish faster; the image count is saved with the results and printed in every report table.
 """)
 code(r"""
 NIGHT = "acdc_night" if (REPO / "data" / "acdc").is_dir() else "nightcity"
 HAVE_CITYSCAPES = (REPO / "data" / "cityscapes").is_dir()
 HAVE_DARKZURICH = (REPO / "data" / "darkzurich").is_dir()
 SHORT_SIDE = 512
-LIMIT = None
-SUFFIX = "" if LIMIT is None else "_dev"
+TRIAL = True   # True = quick 20-image test; False = real results
+LIMIT = None   # real results: None = all images, or e.g. 300 for a faster run on a fixed subset
+if TRIAL:
+    LIMIT = 20
+SUFFIX = "_dev" if TRIAL else ""
 
 def run_exp(config, name, extra=()):
     args = [sys.executable, "-m", "lowlight.cli", "run", "--config", f"configs/experiments/{config}.yaml",
@@ -551,6 +557,7 @@ def run_exp(config, name, extra=()):
         raise RuntimeError(f"{name} failed (see the messages above). Fix it, then run this cell again.")
 
 print("Night dataset:", NIGHT, "| Cityscapes:", HAVE_CITYSCAPES, "| Dark Zurich:", HAVE_DARKZURICH)
+print("Trial run:" if TRIAL else "Real run:", "all images" if LIMIT is None else f"{LIMIT} images per split")
 """)
 
 md(r"""
