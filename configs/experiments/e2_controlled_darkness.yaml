@@ -1,0 +1,18 @@
+# E2: controlled darkness (RQ2). Cityscapes val darkened to L0-L4 (configs/darkness_levels.yaml).
+# Same scene, same labels, only the lighting changes. Plus a "brightness only" ablation at L3
+# (noise switched off) to separate the effect of darkness from the effect of noise.
+# B2 runs on a fixed 100-image subset to save GPU time (PID 9.7).
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e2_controlled_darkness.yaml
+
+experiment: e2_controlled_darkness
+type: conditions
+dataset: {name: cityscapes, split: val}
+models:
+  - segformer_b0
+  - {name: segformer_b2, limit: 100}
+levels: [L0, L1, L2, L3, L4]
+params_from: e3_param_sweep
+methods: [none, gamma, he, clahe, gamma_clahe, adaptive_gamma]
+extra:
+  - {level: L3, noise: false}
