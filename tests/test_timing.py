@@ -17,6 +17,7 @@ def test_time_call_uses_sync():
     assert len(synced) == 3  # once after warm-up, once per timed run
 
 
+
 def test_time_call_needs_a_run():
     with pytest.raises(ValueError):
         time_call(lambda: None, runs=0)
