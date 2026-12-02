@@ -1,0 +1,12 @@
+# E7 (stretch): cross-dataset check on Dark Zurich val (50 labelled night images).
+# Uses the parameters tuned on ACDC train; checks whether the findings carry over to another city.
+#
+# Run:  python -m lowlight.cli run --config configs/experiments/e7_cross_dataset.yaml
+
+experiment: e7_cross_dataset
+type: conditions
+dataset: {name: darkzurich, split: val}
+models: [segformer_b0]
+levels: [null]
+params_from: e3_param_sweep
+methods: [none, gamma, clahe, gamma_clahe, adaptive_gamma]
