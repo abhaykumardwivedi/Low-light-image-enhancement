@@ -1,0 +1,2 @@
+This is a temporary Git test file created by Anshika.
+Testing GitHub collaborator access and push functionality.
