@@ -23,7 +23,9 @@ st.caption(
 )
 
 files = st.file_uploader(
-    "Street photos (PNG or JPG)", type=["png", "jpg", "jpeg"], accept_multiple_files=True
+    "Street photos (JPG, PNG or WebP)",
+    type=["jpg", "jpeg", "png", "webp"],
+    accept_multiple_files=True,
 )
 c1, c2 = st.columns(2)
 with c1:

@@ -34,12 +34,42 @@ class DemoInputError(ValueError):
     """A problem with an uploaded file, explained in plain words for the user."""
 
 
+def apply_exif_orientation(img: np.ndarray, data: bytes) -> np.ndarray:
+    """Turn the image upright as the camera recorded it.
+
+    Phones save portrait photos sideways plus an EXIF "orientation" tag; OpenCV ignores that tag,
+    so without this step a portrait photo would be segmented lying on its side.
+    """
+    try:
+        from PIL import Image
+
+        with Image.open(io.BytesIO(data)) as im:
+            orientation = int(im.getexif().get(0x0112, 1))
+    except Exception:  # not readable by Pillow or no EXIF: keep the image as it is
+        return img
+    T = Image.Transpose
+    step = {
+        2: T.FLIP_LEFT_RIGHT,
+        3: T.ROTATE_180,
+        4: T.FLIP_TOP_BOTTOM,
+        5: T.TRANSPOSE,
+        6: T.ROTATE_270,
+        7: T.TRANSVERSE,
+        8: T.ROTATE_90,
+    }.get(orientation)
+    if step is None:
+        return img
+    return np.asarray(Image.fromarray(img).transpose(step))
+
+
 def decode_image(data: bytes) -> np.ndarray:
     """Uploaded file bytes -> RGB uint8 image. Handles grayscale, RGBA and 16-bit files."""
     arr = np.frombuffer(data, dtype=np.uint8)
     img = cv2.imdecode(arr, cv2.IMREAD_UNCHANGED) if arr.size else None
     if img is None:
-        raise DemoInputError("This file is not an image that can be read. Use a PNG or JPG file.")
+        raise DemoInputError(
+            "This file is not an image that can be read. Use a JPG, PNG or WebP file."
+        )
     if img.dtype == np.uint16:
         img = (img / 257).round().astype(np.uint8)  # 16-bit -> 8-bit
     elif img.dtype != np.uint8:
@@ -48,7 +78,7 @@ def decode_image(data: bytes) -> np.ndarray:
         img = cv2.cvtColor(img, cv2.COLOR_BGRA2RGB)
     elif img.ndim == 3 and img.shape[2] == 3:
         img = cv2.cvtColor(img, cv2.COLOR_BGR2RGB)  # OpenCV reads BGR; the package uses RGB
-    img = ensure_rgb_uint8(img)  # grayscale -> 3 channels
+    img = apply_exif_orientation(ensure_rgb_uint8(img), data)  # grayscale -> 3 channels
     if min(img.shape[:2]) < MIN_SIDE:
         raise DemoInputError(
             f"The image is too small ({img.shape[1]} x {img.shape[0]} pixels). "

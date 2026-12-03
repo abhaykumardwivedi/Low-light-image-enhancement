@@ -14,7 +14,9 @@ st.caption(demo.STREET_NOTE)
 # ------------------------------------------------------------------ inputs
 left, right = st.columns([3, 2], gap="large")
 with left:
-    upload = st.file_uploader("Upload a street photo (PNG or JPG)", type=["png", "jpg", "jpeg"])
+    upload = st.file_uploader(
+        "Upload a street photo (JPG, PNG or WebP)", type=["jpg", "jpeg", "png", "webp"]
+    )
     samples = ui.sample_files()
     sample_choice = "(none)"
     if samples:

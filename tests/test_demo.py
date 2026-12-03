@@ -141,3 +141,17 @@ def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     assert not at.exception, at.exception
     headers = [h.value for h in at.markdown]
     assert any("Accuracy against the ground truth" in h for h in headers)  # the sample's _gt.png
+
+
+def test_decode_image_follows_exif_orientation():
+    from PIL import Image
+
+    img = np.zeros((40, 60, 3), np.uint8)
+    img[:, :10] = 255  # white stripe on the left
+    exif = Image.Exif()
+    exif[0x0112] = 6  # "rotate 90 degrees clockwise to view", as phones write for portrait shots
+    buf = io.BytesIO()
+    Image.fromarray(img).save(buf, "JPEG", exif=exif, quality=95)
+    out = demo.decode_image(buf.getvalue())
+    assert out.shape == (60, 40, 3)  # now upright (portrait)
+    assert out[:10].mean() > 200 and out[-10:].mean() < 50  # left stripe is now at the top
