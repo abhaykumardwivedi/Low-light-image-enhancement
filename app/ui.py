@@ -24,11 +24,11 @@ MODELS = {
     "Test model (no download, not a real model)": "dummy",
 }
 
-# On the free public server (about 1-2.7 GB of memory) only the two smaller models are offered.
-# Set LOWLIGHT_HOSTED=1 there (Streamlit Cloud: App settings -> Secrets: LOWLIGHT_HOSTED = "1").
+# On the public website the test model is not offered (it is only for tests and for laptops
+# without PyTorch). Set LOWLIGHT_HOSTED=1 there (Streamlit Cloud: App settings -> Secrets).
 HOSTED = os.environ.get("LOWLIGHT_HOSTED") == "1"
 if HOSTED:
-    MODELS = {k: v for k, v in MODELS.items() if v in ("segformer_b0", "segformer_b2")}
+    MODELS = {k: v for k, v in MODELS.items() if v != "dummy"}
 
 METHOD_INFO = {
     "none": "No change: the photo goes to the model as it is.",
@@ -64,9 +64,16 @@ def tuned_params() -> dict[str, dict[str, Any]]:
     return {m: dict(p) for m, p in params.items()}
 
 
-@st.cache_resource(show_spinner="Loading the segmentation model (first time only)...")
+# max_entries=1: only one model stays in memory. Switching model unloads the previous one first,
+# so even the free server (1-2.7 GB) can run Mask2Former, the largest of the three.
+@st.cache_resource(max_entries=1, show_spinner="Loading the segmentation model...")
 def get_model(key: str):
-    from lowlight.models import segmenter_from_config
+    import gc
+
+    from lowlight.models import load_segmenter, segmenter_from_config
+
+    load_segmenter.cache_clear()  # drop the model held by the package's own cache as well
+    gc.collect()
 
     cfg = load_config(None, {"device": "auto"})
     return segmenter_from_config(cfg, key)

@@ -187,8 +187,8 @@ A Streamlit web app with five pages:
   repository, then **Create app → Deploy a public app from GitHub**: repository
   `abhaykumardwivedi/Low-light-image-enhancement`, branch `main`, main file
   `app/streamlit_app.py`, and an app URL of your choice. Under **Advanced settings** choose
-  **Python 3.12** and add the secret `LOWLIGHT_HOSTED = "1"` (offers only the two smaller models,
-  which fit in the free memory). Packages come from `app/requirements.txt` (CPU PyTorch). The first
+  **Python 3.12** and add the secret `LOWLIGHT_HOSTED = "1"` (hides the test model). All three models
+  are offered; only one is kept in memory at a time so they fit in the free memory. Packages come from `app/requirements.txt` (CPU PyTorch). The first
   build takes about 5-10 minutes; every push to `main` updates the app. A free app sleeps after 12
   hours without visitors and wakes up when someone opens it.
 - `deploy/huggingface/` holds a Dockerfile for hosts that run Docker images (for example a paid

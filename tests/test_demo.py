@@ -157,7 +157,7 @@ def test_decode_image_follows_exif_orientation():
     assert out[:10].mean() > 200 and out[-10:].mean() < 50  # left stripe is now at the top
 
 
-def test_hosted_mode_offers_only_the_small_models(monkeypatch):
+def test_hosted_mode_hides_only_the_test_model(monkeypatch):
     pytest.importorskip("streamlit")
     import importlib
 
@@ -166,6 +166,6 @@ def test_hosted_mode_offers_only_the_small_models(monkeypatch):
 
     monkeypatch.setenv("LOWLIGHT_HOSTED", "1")
     hosted = importlib.reload(ui)
-    assert set(hosted.MODELS.values()) == {"segformer_b0", "segformer_b2"}
+    assert set(hosted.MODELS.values()) == {"segformer_b0", "segformer_b2", "mask2former_swin_t"}
     monkeypatch.delenv("LOWLIGHT_HOSTED")
-    assert "mask2former_swin_t" in importlib.reload(ui).MODELS.values()
+    assert "dummy" in importlib.reload(ui).MODELS.values()
