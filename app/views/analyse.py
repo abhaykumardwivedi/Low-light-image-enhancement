@@ -193,7 +193,7 @@ st.download_button(
         results,
         {"file": name, "model": ui.MODELS[model_name], "mode": mode, "darkened": dark_on},
     ),
-    file_name="night_street_results.zip",
+    file_name="low_light_results.zip",
     mime="application/zip",
     type="primary",
 )

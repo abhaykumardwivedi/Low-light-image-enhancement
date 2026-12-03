@@ -14,7 +14,7 @@ from lowlight.config import load_config, resolve_path
 REPO = Path(__file__).resolve().parents[1]
 RESULTS = REPO / "results"
 
-APP_NAME = "Night Street Segmentation"
+APP_NAME = "Low-Light Image Enhancement"
 TAGLINE = "Understand dark street scenes: brighten the photo, then label every pixel."
 
 MODELS = {

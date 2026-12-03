@@ -1,5 +1,5 @@
 ---
-title: Night Street Segmentation
+title: Low-Light Image Enhancement
 emoji: 🌃
 colorFrom: indigo
 colorTo: yellow
@@ -9,7 +9,7 @@ pinned: false
 short_description: Segment night street photos after light enhancement
 ---
 
-# Low-light street segmentation demo
+# Low-light image enhancement for night street segmentation
 
 Upload a night street photo, pick one or more classical enhancement methods (gamma, histogram
 equalisation, CLAHE, ...) and a pretrained Cityscapes segmentation model, and compare the
