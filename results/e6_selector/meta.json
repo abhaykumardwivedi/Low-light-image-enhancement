@@ -1,0 +1,128 @@
+{
+  "experiment": "e6_selector",
+  "git_commit": "56fb967192e1bd96dbcc32f84b24cf04ced55229",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "opencv-python-headless": "5.1.0.95",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.23.0",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1"
+  },
+  "device": "cuda",
+  "inference_short_side": 512,
+  "sliding_window": false,
+  "seed": 42,
+  "limit": 300,
+  "config": {
+    "seed": 42,
+    "device": "auto",
+    "inference_short_side": 512,
+    "sliding_window": false,
+    "paths": {
+      "data_root": "data",
+      "results_root": "/content/drive/MyDrive/lowlight-seg/results",
+      "weights_root": "weights"
+    },
+    "datasets": {
+      "acdc_root": "data/acdc",
+      "cityscapes_root": "data/cityscapes",
+      "darkzurich_root": "data/darkzurich",
+      "nightcity_root": "data/nightcity"
+    },
+    "enhance_defaults": {
+      "gamma": {
+        "gamma": 0.5
+      },
+      "clahe": {
+        "clip_limit": 2.0,
+        "tile_grid": 8
+      },
+      "adaptive_gamma": {
+        "target_mean": 0.45,
+        "min_gamma": 0.25,
+        "max_gamma": 1.0
+      },
+      "agcwd": {
+        "alpha": 0.5
+      }
+    },
+    "viz_sample_ids": [],
+    "viz_count": 3,
+    "n_boot": 1000,
+    "experiment": "e6_selector",
+    "type": "selector",
+    "dataset": {
+      "name": "nightcity"
+    },
+    "train_split": "train",
+    "eval_split": "val",
+    "model": "segformer_b0",
+    "params_from": "e3_param_sweep",
+    "candidates": [
+      "none",
+      "gamma",
+      "clahe",
+      "gamma_clahe",
+      "adaptive_gamma",
+      "adaptive_gamma_clahe"
+    ],
+    "max_depth": 3,
+    "bright_grid": [
+      0.3,
+      0.35,
+      0.4,
+      0.45,
+      0.5
+    ],
+    "noise_quantiles": [
+      50,
+      75,
+      90
+    ],
+    "limit": 300
+  },
+  "candidates": {
+    "none": {},
+    "gamma": {
+      "gamma": 0.8
+    },
+    "clahe": {
+      "clip_limit": 1.0,
+      "tile_grid": 4
+    },
+    "gamma_clahe": {
+      "gamma": 0.7,
+      "clip_limit": 1.0,
+      "tile_grid": 4
+    },
+    "adaptive_gamma": {
+      "target_mean": 0.35,
+      "min_gamma": 0.25,
+      "max_gamma": 1.0
+    },
+    "adaptive_gamma_clahe": {
+      "target_mean": 0.35,
+      "min_gamma": 0.25,
+      "max_gamma": 1.0,
+      "clip_limit": 1.0,
+      "tile_grid": 4
+    }
+  },
+  "best_fixed_on_train": "gamma",
+  "rule": {
+    "bright_threshold": 0.35,
+    "noise_threshold": 0.0020120117694715145
+  },
+  "saved_selector": "/content/lowlight-seg/weights/selector.joblib",
+  "saved_kind": "tree",
+  "n_train": 300,
+  "n_eval": 300,
+  "dataset": {
+    "name": "nightcity",
+    "split": "val",
+    "n_images": 300
+  },
+  "end": "2026-12-03T08:59:37"
+}

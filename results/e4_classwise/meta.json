@@ -1,0 +1,82 @@
+{
+  "experiment": "e4_classwise",
+  "git_commit": "56fb967192e1bd96dbcc32f84b24cf04ced55229",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "opencv-python-headless": "5.1.0.95",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.23.0",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1"
+  },
+  "device": "cuda",
+  "inference_short_side": 512,
+  "sliding_window": false,
+  "seed": 42,
+  "limit": 300,
+  "config": {
+    "seed": 42,
+    "device": "auto",
+    "inference_short_side": 512,
+    "sliding_window": false,
+    "paths": {
+      "data_root": "data",
+      "results_root": "/content/drive/MyDrive/lowlight-seg/results",
+      "weights_root": "weights"
+    },
+    "datasets": {
+      "acdc_root": "data/acdc",
+      "cityscapes_root": "data/cityscapes",
+      "darkzurich_root": "data/darkzurich",
+      "nightcity_root": "data/nightcity"
+    },
+    "enhance_defaults": {
+      "gamma": {
+        "gamma": 0.5
+      },
+      "clahe": {
+        "clip_limit": 2.0,
+        "tile_grid": 8
+      },
+      "adaptive_gamma": {
+        "target_mean": 0.45,
+        "min_gamma": 0.25,
+        "max_gamma": 1.0
+      },
+      "agcwd": {
+        "alpha": 0.5
+      }
+    },
+    "viz_sample_ids": [],
+    "viz_count": 3,
+    "n_boot": 1000,
+    "experiment": "e4_classwise",
+    "type": "classwise",
+    "sources": [
+      {
+        "experiment": "e1_real_night",
+        "level": "real"
+      },
+      {
+        "experiment": "e2_controlled_darkness",
+        "level": "L2"
+      },
+      {
+        "experiment": "e2_controlled_darkness",
+        "level": "L3"
+      },
+      {
+        "experiment": "e2_controlled_darkness",
+        "level": "L4"
+      }
+    ],
+    "limit": 300
+  },
+  "missing_sources": [
+    "e2_controlled_darkness",
+    "e2_controlled_darkness",
+    "e2_controlled_darkness"
+  ],
+  "end": "2026-12-03T08:29:24"
+}

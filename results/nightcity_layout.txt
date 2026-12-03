@@ -1,0 +1,4 @@
+fine/nightcity-fine/train/img: 2248 files (e.g. Chicago_0002.png)
+fine/nightcity-fine/train/lbl: 2248 files (e.g. Chicago_0002_trainIds.png)
+fine/nightcity-fine/val/img: 1299 files (e.g. Chicago_0001.png)
+fine/nightcity-fine/val/lbl: 1299 files (e.g. Chicago_0001_trainIds.png)

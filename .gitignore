@@ -48,3 +48,4 @@ app/samples/
 *.zip
 *.tar
 *.tar.gz
+results/*_dev/

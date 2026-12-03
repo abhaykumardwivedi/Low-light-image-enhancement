@@ -1,0 +1,112 @@
+{
+  "params": {
+    "adaptive_gamma": {
+      "max_gamma": 1.0,
+      "min_gamma": 0.25,
+      "target_mean": 0.35
+    },
+    "agcwd": {
+      "alpha": 0.25
+    },
+    "clahe": {
+      "clip_limit": 1.0,
+      "tile_grid": 4
+    },
+    "gamma": {
+      "gamma": 0.8
+    },
+    "gamma_clahe": {
+      "clip_limit": 1.0,
+      "gamma": 0.7,
+      "tile_grid": 4
+    },
+    "he": {},
+    "adaptive_gamma_clahe": {
+      "max_gamma": 1.0,
+      "min_gamma": 0.25,
+      "target_mean": 0.35,
+      "clip_limit": 1.0,
+      "tile_grid": 4
+    }
+  },
+  "top3": {
+    "adaptive_gamma": [
+      {
+        "max_gamma": 1.0,
+        "min_gamma": 0.25,
+        "target_mean": 0.35
+      },
+      {
+        "max_gamma": 1.0,
+        "min_gamma": 0.25,
+        "target_mean": 0.45
+      },
+      {
+        "max_gamma": 1.0,
+        "min_gamma": 0.25,
+        "target_mean": 0.55
+      }
+    ],
+    "agcwd": [
+      {
+        "alpha": 0.25
+      },
+      {
+        "alpha": 0.5
+      },
+      {
+        "alpha": 0.75
+      }
+    ],
+    "clahe": [
+      {
+        "clip_limit": 1.0,
+        "tile_grid": 4
+      },
+      {
+        "clip_limit": 1.0,
+        "tile_grid": 8
+      },
+      {
+        "clip_limit": 1.0,
+        "tile_grid": 16
+      }
+    ],
+    "gamma": [
+      {
+        "gamma": 0.8
+      },
+      {
+        "gamma": 0.7
+      },
+      {
+        "gamma": 0.6
+      }
+    ],
+    "gamma_clahe": [
+      {
+        "clip_limit": 1.0,
+        "gamma": 0.7,
+        "tile_grid": 4
+      },
+      {
+        "clip_limit": 1.0,
+        "gamma": 0.8,
+        "tile_grid": 4
+      },
+      {
+        "clip_limit": 1.0,
+        "gamma": 0.8,
+        "tile_grid": 8
+      }
+    ],
+    "he": [
+      {}
+    ]
+  },
+  "tuned_on": "nightcity/train",
+  "model": [
+    "segformer_b0"
+  ],
+  "written": "2026-12-03T08:26:35"
+}

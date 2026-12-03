@@ -1,0 +1,87 @@
+{
+  "deep": true,
+  "results": [
+    {
+      "name": "acdc_night",
+      "split": "train",
+      "root": "/content/lowlight-seg/data/acdc",
+      "optional": false,
+      "expected": 400,
+      "found": 0,
+      "labels_missing": 0,
+      "images_read": 0,
+      "status": "missing",
+      "problems": [
+        "Image folder not found: /content/lowlight-seg/data/acdc/rgb_anon/night/train"
+      ]
+    },
+    {
+      "name": "acdc_night",
+      "split": "val",
+      "root": "/content/lowlight-seg/data/acdc",
+      "optional": false,
+      "expected": 106,
+      "found": 0,
+      "labels_missing": 0,
+      "images_read": 0,
+      "status": "missing",
+      "problems": [
+        "Image folder not found: /content/lowlight-seg/data/acdc/rgb_anon/night/val"
+      ]
+    },
+    {
+      "name": "cityscapes",
+      "split": "val",
+      "root": "/content/lowlight-seg/data/cityscapes",
+      "optional": false,
+      "expected": 500,
+      "found": 0,
+      "labels_missing": 0,
+      "images_read": 0,
+      "status": "missing",
+      "problems": [
+        "Image folder not found: /content/lowlight-seg/data/cityscapes/leftImg8bit/val"
+      ]
+    },
+    {
+      "name": "darkzurich",
+      "split": "val",
+      "root": "/content/lowlight-seg/data/darkzurich",
+      "optional": true,
+      "expected": 50,
+      "found": 0,
+      "labels_missing": 0,
+      "images_read": 0,
+      "status": "missing",
+      "problems": [
+        "Image folder not found: /content/lowlight-seg/data/darkzurich/rgb_anon/val/night"
+      ]
+    },
+    {
+      "name": "nightcity",
+      "split": "train",
+      "root": "/content/lowlight-seg/data/nightcity",
+      "optional": true,
+      "expected": 2998,
+      "found": 2248,
+      "labels_missing": 0,
+      "images_read": 2248,
+      "status": "problem",
+      "problems": [
+        "found 2248 images, expected 2998"
+      ]
+    },
+    {
+      "name": "nightcity",
+      "split": "val",
+      "root": "/content/lowlight-seg/data/nightcity",
+      "optional": true,
+      "expected": 1299,
+      "found": 1299,
+      "labels_missing": 0,
+      "images_read": 1299,
+      "status": "ok",
+      "problems": []
+    }
+  ]
+}

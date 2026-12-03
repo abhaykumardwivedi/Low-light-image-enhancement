@@ -1,17 +1,12 @@
 # Progress
 
-## Current status
-- **Current milestone:** M1 (data layer). Code is DONE and tested; waiting for dataset access and a run of `notebooks/colab_data_setup.ipynb`, then the `check-data` table is copied here. M1 is tagged only after the real counts (400 / 106 / 500) are confirmed.
-- **M2 (enhancement and darkening):** code DONE and tested (138 tests). Waiting for real data only for the calibration run + figure (`scripts/calibrate_darkness.py`, on Colab; needs a night train split and Cityscapes val).
-- **M3 (segmentation and metrics):** code DONE and tested locally (171 tests). Waiting for a run of `notebooks/colab_model_check.ipynb` (GPU) for the slow model tests, the NightCity model scores and the example grids. The Cityscapes sanity check (B0 >= ~65% mIoU) waits for the Cityscapes account.
-- **M4-M7 (experiments, selector, demo, report assets):** code DONE and tested (2026-11-29). Every step runs end to end on the laptop with the built-in test model; the real runs need the data on Colab.
-- **Next (needs data and a Colab GPU, no more coding):**
-  1. `colab_data_setup.ipynb` (once) -> copy the `check-data` table here (closes M1).
-  2. `colab_model_check.ipynb` -> slow model tests + sanity check (closes M3).
-  3. `scripts/calibrate_darkness.py` on Colab (closes M2; needs a night train split and Cityscapes val).
-  4. `colab_run.ipynb` -> E3, E1, E2, E4, E5, E6, E7 (closes M4-M5).
-  5. Download `results_for_laptop.zip`, unzip into `results/`, run `python -m lowlight.cli report-assets` (closes M7).
-  6. `colab_demo.ipynb` for screenshots of the demo with the real models (closes M6).
+## Current status (2026-12-03)
+- **All code DONE** (M0-M7), 230 tests pass, ruff clean.
+- **Real run DONE on Colab (T4 GPU), 2026-12-03:** NightCity-fine as the night dataset (ACDC and Cityscapes accounts still pending, D57), fixed seeded subset of 300 images per split. E3, E1, E4, E5, E6 done; results unpacked into `results/`, `report-assets` rebuilt on the laptop, README results section filled. Code version of the run: `56fb967`.
+- **Headline results** (all from `results/report_assets/RESULTS.md`): most methods change mIoU by less than half a point on real night images; HE hurts (SegFormer-B0 -3.2, B2 -2.0 points, significant); gamma + CLAHE gives +1.7 points on Mask2Former (significant); gentler settings win in E3; small classes (motorcycle, traffic sign, bicycle, person) lose most; the selector does not beat the best fixed method, the oracle shows +1.2 points of room.
+- **Study guide for the presentation:** `docs/PROJECT_GUIDE.md`.
+- **Not yet run (waiting for dataset access):** model check on clean Cityscapes, darkness calibration (M2), E2 (controlled darkness), E7 (Dark Zurich, stretch), full ACDC night run. The code for all of them is finished.
+- Trial-run folders (`results/*_dev/`) are kept locally but ignored by Git.
 
 ## Done
 ### M0 (2026-11-19)
@@ -143,3 +138,4 @@
 | 2026-11-29 | D55 | Everything heavy stays online (reconfirmed): datasets, model downloads, every model run and all result storage are on Google Colab + Google Drive. The laptop only holds the code. | Group decision; the project must not depend on one laptop. |
 | 2026-12-03 | D56 | Team branches on GitHub (configs, tests, sample copier, report script, src copies) merged into `main` keeping the tested local version of every file. Dropped from their versions: `configs/test.txt`, `src/lowlight/test.txt`, the misnamed `scripts/make report assests.py`, and older partial copies of `runner.py`, `selector.py`, `analysis.py`, `demo.py`, `report.py`, `timing.py` and their tests. The commit history of the team branches was tidied and force-pushed once; team members should re-clone or run `git fetch origin` then `git reset --hard origin/<branch>`. | One source of truth; the local version passes all 230 tests and ruff. |
 | 2026-12-03 | D57 | Notebook settings now have `TRIAL` (20-image test, `*_dev` folders, ignored by the report) and `LIMIT` (real results on a fixed seeded subset; the image count is saved in `meta.json` and shown in every report table). If ACDC is not available, NightCity train/val is the night dataset (tuning still only on train, reporting only on val); E2 waits for Cityscapes. | Presentation deadline: ACDC and Cityscapes account approval can take days, NightCity needs no account. |
+| 2026-12-03 | D58 | Final results come from a 300-image subset of NightCity-fine train/val (not ACDC night val as in the PID); M1/M2/M3 tags wait for ACDC/Cityscapes, so no `mN-done` tags yet. | Presentation deadline; the subset size is shown in every table. |
