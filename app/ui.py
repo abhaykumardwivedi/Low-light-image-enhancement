@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -91,10 +92,34 @@ def trained_selector_available() -> bool:
     return (weights / "selector.joblib").is_file()
 
 
+@st.cache_resource
+def model_lock() -> threading.Lock:
+    """One lock shared by every visitor of this server."""
+    return threading.Lock()
+
+
+class OnePhotoAtATime:
+    """Wraps a model so that only one photo is segmented at any moment, for all visitors together.
+
+    Without it, several visitors at once would each need the model's working memory at the same
+    time, which can run the small free server out of memory. Others simply wait a few seconds.
+    """
+
+    def __init__(self, model):
+        self.model = model
+
+    def predict(self, img):
+        with model_lock():
+            return self.model.predict(img)
+
+    def __getattr__(self, name):  # everything else (name, settings) comes from the real model
+        return getattr(self.model, name)
+
+
 def load_model_or_stop(key: str):
     """Load a model, or show a clear message and stop the page."""
     try:
-        return get_model(key)
+        return OnePhotoAtATime(get_model(key))
     except ImportError:
         st.error(
             "This model needs PyTorch and transformers, which are not installed here. "

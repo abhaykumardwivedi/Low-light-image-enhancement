@@ -169,3 +169,15 @@ def test_hosted_mode_hides_only_the_test_model(monkeypatch):
     assert set(hosted.MODELS.values()) == {"segformer_b0", "segformer_b2", "mask2former_swin_t"}
     monkeypatch.delenv("LOWLIGHT_HOSTED")
     assert "dummy" in importlib.reload(ui).MODELS.values()
+
+
+def test_one_photo_at_a_time_wrapper_passes_through():
+    pytest.importorskip("streamlit")
+    sys.path.insert(0, str(REPO / "app"))
+    import ui
+
+    real = BrightnessSegmenter()
+    wrapped = ui.OnePhotoAtATime(real)
+    img = np.full((40, 60, 3), 30, np.uint8)
+    np.testing.assert_array_equal(wrapped.predict(img), real.predict(img))
+    assert not ui.model_lock().locked()  # the lock is released after each photo

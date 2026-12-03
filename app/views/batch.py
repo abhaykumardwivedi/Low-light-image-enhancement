@@ -15,6 +15,8 @@ from lowlight.enhance import enhance
 from lowlight.viz import colorize, overlay
 
 MAX_FILES = 50  # keeps one run short on a free CPU
+# Mask2Former takes about 10-20 s per photo on a free CPU, so its batches are kept small.
+MAX_FILES_BY_MODEL = {"mask2former_swin_t": 10}
 
 st.title("Batch processing")
 st.caption(
@@ -41,9 +43,13 @@ if not files:
     st.info("Add some photos to start.")
     ui.footer()
     st.stop()
-if len(files) > MAX_FILES:
-    st.warning(f"Only the first {MAX_FILES} photos are processed.")
-    files = files[:MAX_FILES]
+limit = MAX_FILES_BY_MODEL.get(ui.MODELS[model_name], MAX_FILES)
+if len(files) > limit:
+    st.warning(
+        f"Only the first {limit} photos are processed with this model "
+        f"(SegFormer-B0 takes up to {MAX_FILES} at once)."
+    )
+    files = files[:limit]
 
 if not st.button(f"Process {len(files)} photo(s)", type="primary"):
     ui.footer()
