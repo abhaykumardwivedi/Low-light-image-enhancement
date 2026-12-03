@@ -178,6 +178,15 @@ explains why. Everything can be downloaded as a ZIP.
   streamlit run app/streamlit_app.py
   ```
 - **On the laptop without PyTorch:** `streamlit run app/streamlit_app.py`, then choose "Test model".
+- **As a public website (free Hugging Face Space, CPU):** the two files in `deploy/huggingface/`
+  build the app straight from this repository. Create a free account at
+  [huggingface.co](https://huggingface.co), then **New → Space**, choose **Docker → Blank** and
+  **CPU basic (free)**, **Public**. In the Space, **Files → Add file → Upload files**, upload
+  `deploy/huggingface/Dockerfile` and `deploy/huggingface/README.md` (replace the existing
+  README), and commit. The first build takes about 10-15 minutes; after that the app is at
+  `https://huggingface.co/spaces/<user>/<space-name>`. To pick up new code from GitHub, use
+  **Settings → Factory rebuild**. A free Space sleeps after 48 hours without visitors and wakes up
+  (about a minute) on the next visit.
 
 Sample images come from the licensed datasets, so they are copied locally by
 `scripts/copy_samples.py` and never stored in Git.
