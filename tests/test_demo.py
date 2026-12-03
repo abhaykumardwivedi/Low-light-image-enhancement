@@ -104,24 +104,40 @@ def samples_dir(tmp_path, scene, monkeypatch):
     return d
 
 
-def test_streamlit_page_runs_with_test_model(samples_dir):
-    pytest.importorskip("streamlit")
+def _app():
     from streamlit.testing.v1 import AppTest
 
     sys.path.insert(0, str(REPO / "src"))
-    at = AppTest.from_file(str(REPO / "app" / "streamlit_app.py"), default_timeout=60)
+    return AppTest.from_file(str(REPO / "app" / "streamlit_app.py"), default_timeout=60)
+
+
+def test_streamlit_home_and_results_pages():
+    pytest.importorskip("streamlit")
+    at = _app()
     at.run()
-    assert not at.exception
-    at.sidebar.selectbox[0].select("night1.png")
-    at.sidebar.selectbox[1].select("Test model (no download, not a real model)")
+    assert not at.exception, at.exception
+    for page in ("views/results.py", "views/about.py", "views/batch.py"):
+        at.switch_page(page)
+        at.run()
+        assert not at.exception, (page, at.exception)
+
+
+def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
+    pytest.importorskip("streamlit")
+    at = _app()
+    at.switch_page("views/analyse.py")
     at.run()
+    assert not at.exception, at.exception
+    at.selectbox[0].select("night1.png")
+    at.selectbox[1].select("Test model (no download, not a real model)")
+    at.run()  # automatic mode
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
-    headers = [h.value for h in at.subheader]
-    assert "2. Accuracy against the ground truth" in headers  # the sample's _gt.png was used
+    assert "Enhancement chosen" in [m.label for m in at.metric]
 
-    at.sidebar.toggle[0].set_value(True)  # auto-select
-    at.sidebar.toggle[1].set_value(True)  # darken first
+    at.radio[0].set_value("Compare methods")
+    at.toggle[0].set_value(True)  # darken first
     at.run()
     assert not at.exception, at.exception
-    assert "5. Why this method was chosen" in [h.value for h in at.subheader]
+    headers = [h.value for h in at.markdown]
+    assert any("Accuracy against the ground truth" in h for h in headers)  # the sample's _gt.png

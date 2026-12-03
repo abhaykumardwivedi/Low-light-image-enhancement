@@ -165,10 +165,14 @@ python -m lowlight.cli run --config configs/experiments/e1_real_night.yaml --mod
 
 ## Demo
 
-A Streamlit web app: upload a night street photo (or pick a sample), choose the model and the
-methods, and compare the enhanced images, the predicted masks, histograms, timings and (with a
-ground-truth mask) mIoU and Dice. Auto-select lets the trained selector choose the method and
-explains why. Everything can be downloaded as a ZIP.
+A Streamlit web app with five pages:
+- **Analyse a photo:** upload a night street photo; in automatic mode the selector picks the
+  enhancement and the app shows before/after, the labels over the photo, a scene breakdown
+  (road, vehicles, people, ...) and why that method was chosen. Compare mode runs several methods
+  side by side (with a ground-truth mask it also reports mIoU and Dice).
+- **Batch:** up to 50 photos at once, with a CSV report and a ZIP of all outputs.
+- **Research results:** our real numbers, read straight from the files in `results/`.
+- **Home** and **About** (method, limits, privacy, licences).
 
 - **With the real models, free:** run `notebooks/colab_demo.ipynb` in Colab. It prints a public link
   to the running app.

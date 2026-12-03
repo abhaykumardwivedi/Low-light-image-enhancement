@@ -1,0 +1,13 @@
+# Look of the web app (read by Streamlit when it is started from the repository root).
+[theme]
+base = "dark"
+primaryColor = "#f2b53a"
+backgroundColor = "#0e1225"
+secondaryBackgroundColor = "#171d38"
+textColor = "#eef0fa"
+
+[server]
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
