@@ -1,7 +1,7 @@
 {
-  "code_commit": "56fb967192e1bd96dbcc32f84b24cf04ced55229",
+  "code_commit": "7246cffe216b0db3c9266a6b1447d2e09029e8ca",
   "python": "3.13.16",
   "numpy": "2.4.6",
-  "opencv": "5.1.0",
-  "pyyaml": "6.0.3"
+  "opencv": "4.14.0",
+  "pyyaml": "6.0.4"
 }

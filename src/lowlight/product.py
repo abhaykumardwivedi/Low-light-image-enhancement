@@ -174,3 +174,20 @@ def class_changes(results_root: Path) -> list[dict[str, Any]]:
         {"class": r["class"], "mean change (points)": round(100 * float(r["mean_delta"]), 2)}
         for r in _read_csv(results_root / "e4_classwise" / "class_ranking.csv")
     ]
+
+
+def darkness_table(results_root: Path) -> list[dict[str, Any]]:
+    """E2: mIoU (%) per model, darkness level and method (noise on; L3 without noise is marked)."""
+    rows = []
+    for r in _read_csv(results_root / "e2_controlled_darkness" / "summary.csv"):
+        level = r["level"] if r.get("noise", "True") == "True" else f"{r['level']} (no noise)"
+        rows.append(
+            {
+                "model": MODEL_LABELS.get(r["model"], r["model"]),
+                "level": level,
+                "method": r["method"],
+                "mIoU (%)": round(100 * float(r["miou"]), 1),
+                "significant": r.get("significant") == "True",
+            }
+        )
+    return rows

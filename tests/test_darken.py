@@ -3,6 +3,7 @@
 import numpy as np
 import pytest
 
+from lowlight.config import load_darkness_levels
 from lowlight.darken import darken, darken_with_params, image_seed
 
 
@@ -35,8 +36,9 @@ def test_image_seed_is_stable_across_runs():
 
 def test_noise_free_ablation_matches_formula(scene):
     out = darken(scene, "L3", seed=1, image_id="x", noise=False)
+    p = load_darkness_levels()["L3"]  # the calibrated values in configs/darkness_levels.yaml
     x = scene / 255.0
-    expected = np.rint(np.clip(0.35 * x**2.5, 0, 1) * 255).astype(np.uint8)
+    expected = np.rint(np.clip(p["alpha"] * x ** p["g"], 0, 1) * 255).astype(np.uint8)
     np.testing.assert_array_equal(out, expected)
     noisy = darken(scene, "L3", seed=1, image_id="x", noise=True)
     assert not np.array_equal(out, noisy)

@@ -2,3 +2,6 @@ dataset,split,model,short_side,params_m,n_images,miou,pixel_acc,median_infer_ms
 nightcity,val,segformer_b0,512,3.72,50,0.2086,0.5871,72.2
 nightcity,val,segformer_b2,512,27.36,50,0.2314,0.6055,118.5
 nightcity,val,mask2former_swin_t,512,47.41,50,0.2478,0.621,193.9
+kitti,val,segformer_b0,512,3.72,200,0.6517,0.9166,81.2
+kitti,val,segformer_b2,512,27.36,200,0.6963,0.9271,243.5
+kitti,val,mask2former_swin_t,512,47.41,200,0.667,0.909,349.2

@@ -38,6 +38,29 @@ st.caption(
     "(1,000 resamples). significant = the Wilcoxon test and the interval agree."
 )
 
+dark = product.darkness_table(ui.RESULTS)
+if dark:
+    st.markdown("### How much does darkness cost, and what wins it back? (E2)")
+    st.caption(
+        "Labelled daytime images (KITTI) darkened step by step: L0 = original, L4 = very dark, "
+        "with camera noise added. The same scenes and labels at every level."
+    )
+    dark_models = list(dict.fromkeys(r["model"] for r in dark))
+    dm = st.selectbox("Model ", dark_models)
+    levels = [lv for lv in dict.fromkeys(r["level"] for r in dark) if "no noise" not in lv]
+    chart = {
+        m: {
+            lv: r["mIoU (%)"]
+            for r in dark
+            if r["model"] == dm and r["method"] == m
+            for lv in [r["level"]]
+            if lv in levels
+        }
+        for m in dict.fromkeys(r["method"] for r in dark)
+    }
+    st.line_chart(chart)
+    st.caption("mIoU (%) per darkness level, one line per method.")
+
 classes = product.class_changes(ui.RESULTS)
 if classes:
     st.markdown("### Which classes gain or lose? (E4)")

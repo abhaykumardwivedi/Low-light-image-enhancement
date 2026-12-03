@@ -1,6 +1,6 @@
 {
   "experiment": "e4_classwise",
-  "git_commit": "56fb967192e1bd96dbcc32f84b24cf04ced55229",
+  "git_commit": "7246cffe216b0db3c9266a6b1447d2e09029e8ca-dirty",
   "versions": {
     "python": "3.13.16",
     "numpy": "2.4.6",
@@ -29,6 +29,7 @@
       "acdc_root": "data/acdc",
       "cityscapes_root": "data/cityscapes",
       "darkzurich_root": "data/darkzurich",
+      "kitti_root": "data/kitti",
       "nightcity_root": "data/nightcity"
     },
     "enhance_defaults": {
@@ -73,10 +74,6 @@
     ],
     "limit": 300
   },
-  "missing_sources": [
-    "e2_controlled_darkness",
-    "e2_controlled_darkness",
-    "e2_controlled_darkness"
-  ],
-  "end": "2026-12-03T08:29:24"
+  "missing_sources": [],
+  "end": "2026-12-03T23:07:19"
 }

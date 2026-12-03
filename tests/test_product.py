@@ -107,3 +107,36 @@ def test_speed_and_class_tables(tmp_path):
     assert product.speed_table(tmp_path)[0]["name"] == "SegFormer-B2"
     assert product.speed_table(tmp_path)[0]["median (ms)"] == 119.1
     assert product.class_changes(tmp_path) == [{"class": "sky", "mean change (points)": 2.17}]
+
+
+def test_darkness_table(tmp_path):
+    _write(
+        tmp_path / "e2_controlled_darkness" / "summary.csv",
+        [
+            {
+                "model": "segformer_b0",
+                "level": "L3",
+                "noise": "True",
+                "method": "none",
+                "miou": "0.404",
+                "significant": "",
+            },
+            {
+                "model": "segformer_b0",
+                "level": "L3",
+                "noise": "False",
+                "method": "gamma",
+                "miou": "0.598",
+                "significant": "True",
+            },
+        ],
+    )
+    rows = product.darkness_table(tmp_path)
+    assert rows[0] == {
+        "model": "SegFormer-B0",
+        "level": "L3",
+        "method": "none",
+        "mIoU (%)": 40.4,
+        "significant": False,
+    }
+    assert rows[1]["level"] == "L3 (no noise)" and rows[1]["significant"] is True

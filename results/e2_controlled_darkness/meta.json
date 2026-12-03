@@ -1,0 +1,109 @@
+{
+  "experiment": "e2_controlled_darkness",
+  "git_commit": "7246cffe216b0db3c9266a6b1447d2e09029e8ca-dirty",
+  "versions": {
+    "python": "3.13.16",
+    "numpy": "2.4.6",
+    "opencv-python-headless": "5.1.0.95",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.23.0",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1"
+  },
+  "device": "cuda",
+  "inference_short_side": 512,
+  "sliding_window": false,
+  "seed": 42,
+  "limit": 300,
+  "config": {
+    "seed": 42,
+    "device": "auto",
+    "inference_short_side": 512,
+    "sliding_window": false,
+    "paths": {
+      "data_root": "data",
+      "results_root": "/content/drive/MyDrive/lowlight-seg/results",
+      "weights_root": "weights"
+    },
+    "datasets": {
+      "acdc_root": "data/acdc",
+      "cityscapes_root": "data/cityscapes",
+      "darkzurich_root": "data/darkzurich",
+      "kitti_root": "data/kitti",
+      "nightcity_root": "data/nightcity"
+    },
+    "enhance_defaults": {
+      "gamma": {
+        "gamma": 0.5
+      },
+      "clahe": {
+        "clip_limit": 2.0,
+        "tile_grid": 8
+      },
+      "adaptive_gamma": {
+        "target_mean": 0.45,
+        "min_gamma": 0.25,
+        "max_gamma": 1.0
+      },
+      "agcwd": {
+        "alpha": 0.5
+      }
+    },
+    "viz_sample_ids": [],
+    "viz_count": 3,
+    "n_boot": 1000,
+    "experiment": "e2_controlled_darkness",
+    "type": "conditions",
+    "dataset": {
+      "name": "kitti",
+      "split": "val"
+    },
+    "models": [
+      "segformer_b0",
+      {
+        "name": "segformer_b2",
+        "limit": 100
+      }
+    ],
+    "levels": [
+      "L0",
+      "L1",
+      "L2",
+      "L3",
+      "L4"
+    ],
+    "params_from": "e3_param_sweep",
+    "methods": [
+      "none",
+      "gamma",
+      "he",
+      "clahe",
+      "gamma_clahe",
+      "adaptive_gamma"
+    ],
+    "extra": [
+      {
+        "level": "L3",
+        "noise": false
+      }
+    ],
+    "limit": 300
+  },
+  "dataset": {
+    "name": "kitti",
+    "split": "val",
+    "n_images": 200
+  },
+  "params_source": {
+    "none": "default",
+    "gamma": "tuned",
+    "he": "tuned",
+    "clahe": "tuned",
+    "gamma_clahe": "tuned",
+    "adaptive_gamma": "tuned"
+  },
+  "conditions_run": 56,
+  "conditions_skipped": 16,
+  "start": "2026-12-03T22:22:13",
+  "end": "2026-12-03T23:06:56"
+}
