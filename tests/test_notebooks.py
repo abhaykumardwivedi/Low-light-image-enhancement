@@ -17,6 +17,7 @@ def test_all_notebooks_exist():
         "colab_run.ipynb",
         "colab_demo.ipynb",
         "colab_everything.ipynb",
+        "colab_finish.ipynb",
     } <= names
 
 

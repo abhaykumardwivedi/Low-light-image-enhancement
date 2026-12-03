@@ -16,7 +16,7 @@ def test_check_data_passes_on_complete_fake_data(fake_cfg_path, tmp_path, monkey
     assert code == 0
     assert "ALL REQUIRED DATA OK" in capsys.readouterr().out
     saved = json.loads(report.read_text(encoding="utf-8"))
-    assert saved["deep"] is True and len(saved["results"]) == 6
+    assert saved["deep"] is True and len(saved["results"]) == 7
 
 
 def test_check_data_fails_with_real_counts(fake_cfg_path, capsys):

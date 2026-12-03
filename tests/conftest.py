@@ -28,7 +28,8 @@ def _trainid_mask() -> np.ndarray:
 
 
 def make_fake_data(root: Path) -> dict[str, Path]:
-    """Create fake ACDC night (train 3, val 2), Cityscapes val (2) and Dark Zurich val (1)."""
+    """Create fake ACDC night (train 3, val 2), Cityscapes val (2), Dark Zurich val (1), NightCity
+    (train 2, val 1) and KITTI (2)."""
     acdc, cs, dz = root / "acdc", root / "cityscapes", root / "darkzurich"
     acdc_items = [
         ("train", "GOPR0001", "GOPR0001_frame_000001"),
@@ -71,7 +72,20 @@ def make_fake_data(root: Path) -> dict[str, Path]:
         write_image(nc / "NightCity-images/images" / split / f"{name}.png", _img(80))
         write_label(nc / "nightcity-fine/label" / split / f"{name}.png", cs_mask)
         write_image(nc / "nightcity-fine/label" / split / f"{name}_color.png", _img(1))
-    return {"acdc_root": acdc, "cityscapes_root": cs, "darkzurich_root": dz, "nightcity_root": nc}
+
+    # KITTI: flat folders, the label has the same file name as the image and uses labelIds.
+    kitti = root / "kitti"
+    for stem in ("000000_10", "000001_10"):
+        write_image(kitti / "training/image_2" / f"{stem}.png", _img(120))
+        write_label(kitti / "training/semantic" / f"{stem}.png", cs_mask)
+    write_image(kitti / "testing/image_2/000000_10.png", _img(3))  # no labels: never used
+    return {
+        "acdc_root": acdc,
+        "cityscapes_root": cs,
+        "darkzurich_root": dz,
+        "nightcity_root": nc,
+        "kitti_root": kitti,
+    }
 
 
 FAKE_COUNTS = {
@@ -79,6 +93,7 @@ FAKE_COUNTS = {
     ("acdc_night", "val"): 2,
     ("cityscapes", "val"): 2,
     ("darkzurich", "val"): 1,
+    ("kitti", "val"): 2,
     ("nightcity", "train"): 2,
     ("nightcity", "val"): 1,
 }

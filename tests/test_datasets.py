@@ -14,6 +14,7 @@ from lowlight.datasets import (
     find_cityscapes,
     find_darkzurich,
     find_folder,
+    find_kitti,
     find_nightcity,
     format_check_report,
     missing_labels,
@@ -107,6 +108,16 @@ def test_find_darkzurich(fake_data):
     assert [s.image_id for s in find_darkzurich(fake_data["darkzurich_root"])] == [
         "GOPR0356_frame_000321"
     ]
+
+
+def test_find_kitti_converts_labelids(fake_data):
+    samples = find_kitti(fake_data["kitti_root"])
+    assert [s.image_id for s in samples] == ["000000_10", "000001_10"]  # testing/ is not used
+    assert samples[0].label_format == "labelid"
+    mask = read_label(samples[0].label_path, samples[0].label_format)
+    assert mask[0, 0] == 10 and mask[5, 5] == 0 and mask[-1, -1] == 255
+    with pytest.raises(ValueError):
+        find_kitti(fake_data["kitti_root"], "train")
 
 
 def test_find_nightcity_with_unknown_layout(fake_data):
@@ -205,7 +216,7 @@ def test_build_dataset_applies_limit(fake_cfg):
 
 def test_build_dataset_errors(fake_cfg, fake_data):
     with pytest.raises(KeyError):
-        build_dataset(fake_cfg, "kitti", "val")
+        build_dataset(fake_cfg, "mapillary", "val")
     with pytest.raises(ValueError, match="split"):
         build_dataset(fake_cfg, "cityscapes", "train")
     find_acdc(fake_data["acdc_root"], "val")[0].label_path.unlink()
@@ -223,6 +234,7 @@ def test_check_datasets_all_ok(fake_cfg):
         ("acdc_night", "val", 2, "ok"),
         ("cityscapes", "val", 2, "ok"),
         ("darkzurich", "val", 1, "ok"),
+        ("kitti", "val", 2, "ok"),
         ("nightcity", "train", 2, "ok"),
         ("nightcity", "val", 1, "ok"),
     ]

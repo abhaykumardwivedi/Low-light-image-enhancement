@@ -1,13 +1,16 @@
 """Calibrate darkness levels L3/L4 against real night images and save a comparison figure.
 
-Runs on Colab after the data setup notebook (needs the night dataset's TRAIN split and
-Cityscapes val). Only brightness statistics are compared; no labels and no models are used.
+Runs on Colab after the data setup notebook (needs the night dataset's TRAIN split and a daytime
+set: Cityscapes val, or KITTI when Cityscapes is not available, decision D59). Only brightness
+statistics are compared; no labels and no models are used.
 
 Usage:
     python scripts/calibrate_darkness.py --night nightcity            # report only
     python scripts/calibrate_darkness.py --night nightcity --write    # also rewrite the YAML
+    python scripts/calibrate_darkness.py --night nightcity --day kitti --write
 
-Outputs (in results/calibration/): calibration.json, l_histograms.png and .pdf.
+Outputs (in results/calibration/): calibration.json, l_histograms.png and .pdf, and (with
+--write) a copy of the new darkness_levels.yaml.
 """
 
 from __future__ import annotations
@@ -30,7 +33,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--night", default="nightcity", choices=["nightcity", "acdc_night"])
     parser.add_argument("--n-night", type=int, default=100, help="night TRAIN images to use")
-    parser.add_argument("--n-day", type=int, default=50, help="Cityscapes val images to use")
+    parser.add_argument("--day", default="cityscapes", choices=["cityscapes", "kitti"])
+    parser.add_argument("--n-day", type=int, default=50, help="daytime images to use")
     parser.add_argument("--write", action="store_true", help="rewrite darkness_levels.yaml")
     args = parser.parse_args()
 
@@ -46,12 +50,16 @@ def main() -> None:
         f"Real night ({args.night} train, {len(night)} images): mean L = {night_stats.mean_l:.3f}"
     )
 
-    day = build_dataset({**cfg, "limit": args.n_day}, "cityscapes", "val")
+    day = build_dataset({**cfg, "limit": args.n_day}, args.day, "val")
     day_images = [(s.image_id, img) for img, _, s in day]
     levels = load_darkness_levels()
     new_levels, report = calibrate_levels(day_images, night_stats.mean_l, levels, cfg["seed"])
     report.update(
-        night_dataset=args.night, n_night=len(night), n_day=len(day), date=str(date.today())
+        night_dataset=args.night,
+        day_dataset=args.day,
+        n_night=len(night),
+        n_day=len(day),
+        date=str(date.today()),
     )
 
     for name in levels:
@@ -69,7 +77,10 @@ def main() -> None:
             f"Fitted on {report['date']} so L3/L4 bracket the mean lightness of {len(night)} "
             f"{args.night} train images ({night_stats.mean_l:.3f}); see results/calibration/."
         )
-        Path(DARKNESS_CONFIG).write_text(levels_to_yaml(new_levels, note), encoding="utf-8")
+        text = levels_to_yaml(new_levels, note)
+        Path(DARKNESS_CONFIG).write_text(text, encoding="utf-8")
+        # A copy travels with the results, so the laptop can use the same calibrated levels.
+        (out_dir / "darkness_levels.yaml").write_text(text, encoding="utf-8")
         print("Rewrote", DARKNESS_CONFIG)
 
 

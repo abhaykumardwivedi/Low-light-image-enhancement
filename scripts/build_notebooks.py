@@ -5,6 +5,7 @@ script. After changing it, run:  python scripts/build_notebooks.py
 """
 
 import json
+import re
 from pathlib import Path
 
 NOTEBOOK_DIR = Path(__file__).resolve().parents[1] / "notebooks"
@@ -276,30 +277,69 @@ else:
         print("Saved", ACDC_ZIP, f"({ACDC_ZIP.stat().st_size / 1e9:.2f} GB)")
 """)
 
-md(r"""
-## 6. Dark Zurich val (optional stretch goal)
+DARKZURICH_MD = r"""
+## 6. Dark Zurich val (second real-night dataset, for E7)
 
-Only runs if a zip with "zurich" in its name is in `data/raw/`.
-""")
-code(r"""
+Downloads Dark Zurich val (about 215 MB) straight from ETH Zurich: no account needed. Keeps only the 50
+labelled night images and their labels and saves `darkzurich_val.zip` to Drive. (A Dark Zurich zip you
+put in `data/raw/` yourself is used instead, if there is one.)
+"""
+DARKZURICH_CODE = r"""
 DZ_ZIP = DATA_DRIVE / "darkzurich_val.zip"
 
 if DZ_ZIP.is_file():
     print("darkzurich_val.zip is already on Drive - skipping.")
 else:
-    dz_raw = [z for z in sorted(RAW_DRIVE.glob("*.zip")) if "zurich" in z.name.lower()]
-    if not dz_raw:
-        print("No Dark Zurich zip in data/raw/ - skipping (optional).")
-    else:
-        local = copy_raw_to_local(dz_raw, Path("/content/raw_dz"))
-        n = dp.extract_matching(local, REPO / "data" / "darkzurich", dp.DARKZURICH_VAL_PATTERNS)
-        print(f"Kept {n} files (expected 100 = 50 images + 50 labels).")
-        local_zip = Path("/content/darkzurich_val.zip")
-        dp.make_zip(REPO / "data" / "darkzurich", local_zip)
-        shutil.copy(local_zip, DZ_ZIP)
-        shutil.rmtree("/content/raw_dz")
-        print("Saved", DZ_ZIP)
-""")
+    raw = Path("/content/raw_dz")
+    raw.mkdir(parents=True, exist_ok=True)
+    local = []
+    for z in sorted(RAW_DRIVE.glob("*.zip")):
+        if "zurich" in z.name.lower():
+            shutil.copy(z, raw / z.name)
+            local.append(raw / z.name)
+    if not local:
+        print("Downloading Dark Zurich val (about 215 MB)...")
+        local = [dp.download_http(dp.DARKZURICH_VAL_URL, raw / "Dark_Zurich_val_anon.zip")]
+    n = dp.extract_matching(local, REPO / "data" / "darkzurich", dp.DARKZURICH_VAL_PATTERNS)
+    print(f"Kept {n} files (expected 100 = 50 images + 50 labels).")
+    if n == 0:
+        raise RuntimeError("No Dark Zurich val files found in the zip.")
+    local_zip = Path("/content/darkzurich_val.zip")
+    dp.make_zip(REPO / "data" / "darkzurich", local_zip)
+    shutil.copy(local_zip, DZ_ZIP)
+    shutil.rmtree(raw, ignore_errors=True)
+    print("Saved", DZ_ZIP)
+"""
+KITTI_MD = r"""
+## 6b. KITTI semantics (daytime street scenes, for E2 when Cityscapes is not available)
+
+Downloads the KITTI semantic segmentation benchmark (about 330 MB) straight from its public server: no
+account needed. Its 200 labelled images are daytime street scenes labelled with the Cityscapes classes,
+so they can be darkened step by step for E2 (decision D59). Saves `kitti.zip` to Drive.
+"""
+KITTI_CODE = r"""
+KITTI_ZIP = DATA_DRIVE / "kitti.zip"
+
+if KITTI_ZIP.is_file():
+    print("kitti.zip is already on Drive - skipping.")
+else:
+    raw = Path("/content/raw_kitti")
+    print("Downloading KITTI semantics (about 330 MB)...")
+    local = [dp.download_http(dp.KITTI_SEMANTICS_URL, raw / "data_semantics.zip")]
+    n = dp.extract_matching(local, REPO / "data" / "kitti", dp.KITTI_PATTERNS)
+    print(f"Kept {n} files (expected 400 = 200 images + 200 labels).")
+    if n == 0:
+        raise RuntimeError("No KITTI files found in the zip.")
+    local_zip = Path("/content/kitti.zip")
+    dp.make_zip(REPO / "data" / "kitti", local_zip)
+    shutil.copy(local_zip, KITTI_ZIP)
+    shutil.rmtree(raw, ignore_errors=True)
+    print("Saved", KITTI_ZIP)
+"""
+md(DARKZURICH_MD)
+code(DARKZURICH_CODE)
+md(KITTI_MD)
+code(KITTI_CODE)
 
 md(r"""
 ## 7. Check all data
@@ -310,7 +350,7 @@ image and label. The report is also saved to `My Drive/lowlight-seg/results/data
 """)
 code(r"""
 for z in (DATA_DRIVE / "nightcity.zip", DATA_DRIVE / "acdc_night.zip", DATA_DRIVE / "cityscapes_val.zip",
-          DATA_DRIVE / "darkzurich_val.zip"):
+          DATA_DRIVE / "darkzurich_val.zip", DATA_DRIVE / "kitti.zip"):
     marker = REPO / "data" / f".{z.stem}_unpacked"
     if z.is_file() and not marker.exists():
         print("Unpacking", z.name)
@@ -345,8 +385,25 @@ else:
 """)
 
 
+def renumber(cell_list):
+    """Number the "## N. title" headings 1, 2, 3, ... in order (parts come from several places)."""
+    number = 0
+    for cell in cell_list:
+        if (
+            cell["cell_type"] == "markdown"
+            and cell["source"]
+            and re.match(r"## \d+b?\.", cell["source"][0])
+        ):
+            number += 1
+            cell["source"] = [
+                re.sub(r"^## \d+b?\.", f"## {number}.", cell["source"][0]),
+                *cell["source"][1:],
+            ]
+
+
 def save(filename):
     """Write the collected cells as a notebook and start a new, empty cell list."""
+    renumber(cells)
     nb = {
         "cells": list(cells),
         "metadata": {
@@ -460,6 +517,28 @@ else:
     print("Cityscapes not available yet - sanity check skipped (it runs once you have the account).")
 """)
 
+KITTI_CHECK_MD = r"""
+## 7b. Daytime reference on KITTI (200 images, no account needed)
+
+Scores the three models on clean daytime KITTI images, to compare with their night scores.
+"""
+KITTI_CHECK_CODE = r"""
+def run_check(args):
+    r = subprocess.run([sys.executable, "scripts/model_check.py", *args], cwd=REPO, capture_output=True, text=True)
+    print(r.stdout[-6000:], r.stderr[-4000:])
+
+local_m3 = REPO / "results" / "m3_check"
+if (RESULTS_DRIVE / "m3_check").is_dir() and not (local_m3 / "summary.csv").is_file():
+    shutil.copytree(RESULTS_DRIVE / "m3_check", local_m3, dirs_exist_ok=True)  # keep earlier rows
+if (REPO / "data" / "kitti").is_dir():
+    run_check(["--dataset", "kitti", "--split", "val", "--grids", "2"])
+    shutil.copytree(local_m3, RESULTS_DRIVE / "m3_check", dirs_exist_ok=True)
+else:
+    print("KITTI is not unpacked - daytime reference skipped.")
+"""
+md(KITTI_CHECK_MD)
+code(KITTI_CHECK_CODE)
+
 md("## 8. Copy the results to Drive")
 code(r"""
 src = REPO / "results" / "m3_check"
@@ -537,6 +616,8 @@ code(r"""
 NIGHT = "acdc_night" if (REPO / "data" / "acdc").is_dir() else "nightcity"
 HAVE_CITYSCAPES = (REPO / "data" / "cityscapes").is_dir()
 HAVE_DARKZURICH = (REPO / "data" / "darkzurich").is_dir()
+HAVE_KITTI = (REPO / "data" / "kitti").is_dir()
+DAY = "cityscapes" if HAVE_CITYSCAPES else ("kitti" if HAVE_KITTI else None)  # daytime set for E2 (D59)
 SHORT_SIDE = 512
 TRIAL = True   # True = quick 20-image test; False = real results
 LIMIT = None   # real results: None = all images, or e.g. 300 for a faster run on a fixed subset
@@ -556,7 +637,7 @@ def run_exp(config, name, extra=()):
     if r.returncode != 0:
         raise RuntimeError(f"{name} failed (see the messages above). Fix it, then run this cell again.")
 
-print("Night dataset:", NIGHT, "| Cityscapes:", HAVE_CITYSCAPES, "| Dark Zurich:", HAVE_DARKZURICH)
+print("Night dataset:", NIGHT, "| Daytime set for E2:", DAY, "| Dark Zurich:", HAVE_DARKZURICH)
 print("Trial run:" if TRIAL else "Real run:", "all images" if LIMIT is None else f"{LIMIT} images per split")
 """)
 
@@ -572,13 +653,35 @@ code(r"""
 run_exp("e1_real_night", "e1_real_night", ["--dataset", NIGHT])
 """)
 
-md("## 8. E2: controlled darkness on Cityscapes val (only if Cityscapes was downloaded)")
-code(r"""
-if HAVE_CITYSCAPES:
-    run_exp("e2_controlled_darkness", "e2_controlled_darkness")
+CALIBRATE_MD = r"""
+## 8. Calibrate the darkness levels (L3/L4 bracket real night brightness)
+
+Darkens daytime images until levels L3 and L4 have about the same mean lightness as real night images
+(night TRAIN split only). Rewrites `configs/darkness_levels.yaml` for E2 and saves the figure and a copy
+of the levels in `results/calibration/`.
+"""
+CALIBRATE_CODE = r"""
+if DAY:
+    r = subprocess.run([sys.executable, "scripts/calibrate_darkness.py", "--night", NIGHT, "--day", DAY, "--write"],
+                       cwd=REPO, capture_output=True, text=True)
+    print(r.stdout[-3000:], r.stderr[-3000:])
+    if r.returncode != 0:
+        raise RuntimeError("Calibration failed (see the messages above).")
+    shutil.copytree(REPO / "results" / "calibration", RESULTS_DRIVE / "calibration", dirs_exist_ok=True)
 else:
-    print("Cityscapes not available yet - E2 skipped.")
-""")
+    print("No daytime dataset - calibration skipped.")
+"""
+E2_MD = "## 9. E2: controlled darkness (Cityscapes val, or KITTI if Cityscapes is not available)"
+E2_CODE = r"""
+if DAY:
+    run_exp("e2_controlled_darkness", "e2_controlled_darkness", ["--dataset", DAY])
+else:
+    print("No daytime dataset - E2 skipped.")
+"""
+md(CALIBRATE_MD)
+code(CALIBRATE_CODE)
+md(E2_MD)
+code(E2_CODE)
 
 md("## 9. E4: class-wise analysis (no model, re-uses E1 and E2)")
 code(r"""
@@ -702,8 +805,6 @@ save("colab_demo.ipynb")
 # notebooks/colab_everything.ipynb: the whole project in ONE "Run all"
 # =============================================================================================
 
-import re  # noqa: E402
-
 md(r"""
 # The whole project on Google Colab in one go
 
@@ -740,3 +841,67 @@ for cell in cells:
             *cell["source"][1:],
         ]
 save("colab_everything.ipynb")
+
+
+# =============================================================================================
+# notebooks/colab_finish.ipynb: only the parts that need KITTI and Dark Zurich (decision D59)
+# =============================================================================================
+
+
+def cells_under(notebook, heading):
+    """The markdown cell whose first line contains `heading`, plus the code cell after it."""
+    nb = SAVED[notebook]
+    for i, cell in enumerate(nb):
+        if cell["cell_type"] == "markdown" and heading in cell["source"][0]:
+            return [dict(nb[i]), dict(nb[i + 1])]
+    raise KeyError(heading)
+
+
+md(r"""
+# Finish the project: E2 (controlled darkness), E7 (Dark Zurich) and the daytime reference
+
+Use this after `colab_everything.ipynb` has produced E1, E3, E5 and E6. It needs **no dataset account**:
+
+1. downloads Dark Zurich val and KITTI semantics (free direct links) into your Drive,
+2. scores the models on clean daytime KITTI images,
+3. calibrates the darkness levels, runs E2 on KITTI and E7 on Dark Zurich, and re-runs E4,
+4. rebuilds every table and figure and packs `results_for_laptop.zip`.
+
+**Use a GPU:** *Runtime -> Change runtime type -> T4 GPU*, then *Runtime -> Run all*. If it stops, press
+*Run all* again: finished parts are skipped.
+""")
+cells.extend(dict(c) for c in SETUP_CELLS)
+md(DARKZURICH_MD)
+code(DARKZURICH_CODE)
+md(KITTI_MD)
+code(KITTI_CODE)
+cells.extend(cells_under("colab_run.ipynb", "Install the model libraries"))
+cells.extend(cells_under("colab_run.ipynb", "Unpack the prepared data"))
+md(KITTI_CHECK_MD)
+code(KITTI_CHECK_CODE)
+settings = cells_under("colab_run.ipynb", "Settings")
+settings[1]["source"] = [
+    line.replace("TRIAL = True ", "TRIAL = False").replace("LIMIT = None ", "LIMIT = 300  ")
+    for line in settings[1]["source"]
+]
+cells.extend(settings)
+md(CALIBRATE_MD)
+code(CALIBRATE_CODE)
+md(E2_MD)
+code(E2_CODE)
+cells.extend(cells_under("colab_run.ipynb", "E4: class-wise"))
+cells.extend(cells_under("colab_run.ipynb", "E7 (stretch)"))
+cells.extend(cells_under("colab_run.ipynb", "Report assets"))
+number = 0
+for cell in cells:
+    if (
+        cell["cell_type"] == "markdown"
+        and cell["source"]
+        and re.match(r"## \d+b?\.", cell["source"][0])
+    ):
+        number += 1
+        cell["source"] = [
+            re.sub(r"^## \d+b?\.", f"## {number}.", cell["source"][0]),
+            *cell["source"][1:],
+        ]
+save("colab_finish.ipynb")

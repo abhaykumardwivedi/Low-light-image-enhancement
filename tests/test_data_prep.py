@@ -7,7 +7,10 @@ import pytest
 from lowlight.data_prep import (
     ACDC_NIGHT_PATTERNS,
     CITYSCAPES_VAL_PATTERNS,
+    DARKZURICH_VAL_PATTERNS,
+    KITTI_PATTERNS,
     download_acdc,
+    download_http,
     extract_matching,
     make_zip,
     tree_summary,
@@ -165,3 +168,80 @@ def test_unzip_refuses_paths_outside_destination(tmp_path):
     with pytest.raises(ValueError, match="Unsafe"):
         unzip_to(z, tmp_path / "dest")
     assert not (tmp_path / "escape.txt").exists()
+
+
+def test_extract_kitti_keeps_labelled_images_only(tmp_path):
+    z = _zip(
+        tmp_path / "data_semantics.zip",
+        [
+            "training/image_2/000000_10.png",
+            "training/semantic/000000_10.png",
+            "training/semantic_rgb/000000_10.png",
+            "training/instance/000000_10.png",
+            "testing/image_2/000000_10.png",
+        ],
+    )
+    out = tmp_path / "kitti"
+    assert extract_matching([z], out, KITTI_PATTERNS) == 2
+    assert _files(out) == ["training/image_2/000000_10.png", "training/semantic/000000_10.png"]
+
+
+def test_extract_darkzurich_val_real_layout(tmp_path):
+    # File names as listed inside the real Dark_Zurich_val_anon.zip (checked 2026-12-03).
+    z = _zip(
+        tmp_path / "Dark_Zurich_val_anon.zip",
+        [
+            "rgb_anon/val/night/GOPR0356/GOPR0356_frame_000321_rgb_anon.png",
+            "rgb_anon/val_ref/day/GOPR0356_ref/GOPR0356_frame_000321_ref_rgb_anon.png",
+            "gt/val/night/GOPR0356/GOPR0356_frame_000321_gt_labelTrainIds.png",
+            "gt/val/night/GOPR0356/GOPR0356_frame_000321_gt_labelIds.png",
+            "gt/val/night/GOPR0356/GOPR0356_frame_000321_gt_invGray.png",
+        ],
+    )
+    out = tmp_path / "darkzurich"
+    assert extract_matching([z], out, DARKZURICH_VAL_PATTERNS) == 2
+
+
+class _FakeStream:
+    def __init__(self, status, body):
+        self.status_code, self._body = status, body
+
+    def iter_content(self, chunk_size):
+        yield self._body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def _zip_bytes(tmp_path):
+    return _zip(tmp_path / "src.zip", ["a.txt"]).read_bytes()
+
+
+def test_download_http_saves_zip_and_skips_second_time(tmp_path, monkeypatch):
+    import requests
+
+    calls = []
+    body = _zip_bytes(tmp_path)
+
+    def fake_get(url, **kw):
+        calls.append(url)
+        return _FakeStream(200, body)
+
+    monkeypatch.setattr(requests, "get", fake_get)
+    target = tmp_path / "dl" / "x.zip"
+    assert download_http("https://example.org/x.zip", target) == target
+    assert zipfile.is_zipfile(target)
+    download_http("https://example.org/x.zip", target)
+    assert len(calls) == 1  # already there: no second download
+
+
+@pytest.mark.parametrize("status, body", [(404, b""), (200, b"<html>error</html>")])
+def test_download_http_errors(tmp_path, monkeypatch, status, body):
+    import requests
+
+    monkeypatch.setattr(requests, "get", lambda url, **kw: _FakeStream(status, body))
+    with pytest.raises(RuntimeError):
+        download_http("https://example.org/x.zip", tmp_path / "x.zip")

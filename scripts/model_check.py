@@ -6,6 +6,7 @@ Sanity rule (PID Section 13, decision D11): SegFormer-B0 on clean Cityscapes val
 Usage:
     python scripts/model_check.py --dataset nightcity --split val --limit 50
     python scripts/model_check.py --dataset cityscapes --models segformer_b0 --short-side 512 1024
+    python scripts/model_check.py --dataset kitti   # daytime reference, no account needed
 
 Outputs in results/m3_check/: one JSON per (dataset, model, size), summary.csv, and example grids
 (none / gamma / clahe / gamma_clahe) for the first images.
@@ -74,6 +75,9 @@ def main() -> None:
             path = out_dir / f"{args.dataset}_{args.split}_{name}_s{size}.json"
             path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
+            if args.dataset == "kitti":
+                # No fixed threshold: KITTI is another city and camera than the training data.
+                print(f"DAYTIME REFERENCE ({name}, KITTI, short side {size}): mIoU {s['miou']:.3f}")
             if args.dataset == "cityscapes" and name == "segformer_b0":
                 ok = s["miou"] >= SANITY_THRESHOLD
                 verdict = "PASS" if ok else "BELOW 0.65, check before running experiments"

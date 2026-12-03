@@ -34,6 +34,17 @@ DARKZURICH_VAL_PATTERNS = (
     re.compile(r"(?:^|/)(gt/val/night/[^/]+/[^/]+_gt_labelTrainIds\.png)$"),
 )
 
+KITTI_PATTERNS = (
+    re.compile(r"(?:^|/)(training/image_2/[^/]+\.png)$"),
+    re.compile(r"(?:^|/)(training/semantic/[^/]+\.png)$"),
+)
+
+# Free direct downloads, no account needed (checked 2026-12-03, decision D59).
+KITTI_SEMANTICS_URL = "https://s3.eu-central-1.amazonaws.com/avg-kitti/data_semantics.zip"
+DARKZURICH_VAL_URL = (
+    "https://data.vision.ee.ethz.ch/csakarid/shared/GCMA_UIoU/Dark_Zurich_val_anon.zip"
+)
+
 # Cityscapes download package ids (as listed by the official cityscapesScripts downloader).
 CITYSCAPES_PACKAGES = {
     "gtFine_trainvaltest.zip": 1,
@@ -138,6 +149,28 @@ def _stream_to_file(response, target: Path, name: str) -> None:
             done += len(chunk)
             if done % (1024**3) < len(chunk):
                 logger.info("%s: %.1f GB", name, done / 1024**3)
+
+
+def download_http(url: str, target: str | Path) -> Path:
+    """Download a public file over HTTP(S) to `target` (skipped if a valid zip is already there).
+
+    Raises:
+        RuntimeError: the server refused, or the file is not a zip (e.g. an error page).
+    """
+    import requests
+
+    target = Path(target)
+    if target.is_file() and zipfile.is_zipfile(target):
+        logger.info("%s already downloaded", target.name)
+        return target
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with requests.get(url, stream=True, timeout=60) as r:
+        if r.status_code != 200:
+            raise RuntimeError(f"Download of {url} failed with HTTP {r.status_code}")
+        _stream_to_file(r, target, target.name)
+    if not zipfile.is_zipfile(target):
+        raise RuntimeError(f"{url} did not give a zip file; try again later or download by hand")
+    return target
 
 
 def download_gdrive(file_id: str, target: str | Path) -> Path:

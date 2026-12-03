@@ -17,6 +17,20 @@ notebook from its public Google Drive links, together with the corrected NightCi
 nothing except press *Run all*. Terms: non-commercial teaching and research only; cite Tan et al. (2021)
 and Wei et al. (2023).
 
+## KITTI and Dark Zurich: no account needed (decision D59)
+
+Both have free direct download links, so the Colab notebooks fetch them automatically:
+
+| Dataset | What we use | Size | Used for | Licence |
+|---|---|---|---|---|
+| KITTI semantic segmentation | the 200 labelled daytime images (`training/image_2` + `training/semantic`, Cityscapes labelIds) | about 330 MB | E2 (darkened step by step) and a daytime reference score, when Cityscapes is not available | CC BY-NC-SA 3.0 (non-commercial); cite Geiger et al. (2012) and Alhaija et al. (2018) |
+| Dark Zurich val | the 50 labelled night images | about 215 MB | E7 (second real-night dataset) | research use; cite Sakaridis et al. (2019, 2020) |
+
+KITTI's labelled images sit in its "training" folder, but we never train on them: they are only
+evaluated, so the code calls them the `val` split. Links (checked 2026-12-03):
+`https://s3.eu-central-1.amazonaws.com/avg-kitti/data_semantics.zip` and
+`https://data.vision.ee.ethz.ch/csakarid/shared/GCMA_UIoU/Dark_Zurich_val_anon.zip`.
+
 ## Step 1. Create the accounts (do this today, approval can take days)
 
 Register with your **personal email address** (decision D20: a university mailbox closes after you
@@ -112,6 +126,8 @@ data/cityscapes/leftImg8bit/val/{frankfurt,lindau,munster}/*_leftImg8bit.png
 data/cityscapes/gtFine/val/{frankfurt,lindau,munster}/*_gtFine_labelIds.png
 data/darkzurich/rgb_anon/val/night/<sequence>/*_rgb_anon.png            (optional)
 data/darkzurich/gt/val/night/<sequence>/*_gt_labelTrainIds.png          (optional)
+data/kitti/training/image_2/*.png                                       (optional, daytime)
+data/kitti/training/semantic/*.png                                      (labelIds, same file names)
 ```
 If the real files are laid out differently, the loaders are adapted and the change is written
 in `docs/PROGRESS.md`. Do not rename files by hand.

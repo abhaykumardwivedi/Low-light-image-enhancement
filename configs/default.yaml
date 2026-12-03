@@ -14,6 +14,7 @@ datasets:
   acdc_root: data/acdc
   cityscapes_root: data/cityscapes
   darkzurich_root: data/darkzurich
+  kitti_root: data/kitti             # daytime, free direct download (decision D59)
   nightcity_root: data/nightcity   # no-account real-night dataset (decision D28)
 enhance_defaults:
   gamma: {gamma: 0.5}

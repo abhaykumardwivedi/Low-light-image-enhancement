@@ -76,3 +76,8 @@ bad = np.setdiff1d(np.unique(label), [*range(NUM_CLASSES), IGNORE_INDEX])
 5. **Why are Cityscapes labels converted but ACDC labels are not?**
    ACDC provides `labelTrainIds` files that already use 0–18/255. Cityscapes `gtFine_labelIds`
    files use the original 34 ids, so we convert them with the lookup table from `labels.py`.
+6. **Why could you use KITTI instead of Cityscapes for the darkening experiment?**
+   E2 needs clean daytime street pictures whose labels use the Cityscapes classes. KITTI's 200
+   labelled images are exactly that (they use the same labelIds, so the same lookup table
+   converts them), and KITTI can be downloaded without waiting for an account. We only evaluate
+   on them and never train, so we call them the `val` split.

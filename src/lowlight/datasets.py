@@ -35,6 +35,8 @@ EXPECTED_COUNTS: dict[tuple[str, str], int] = {
     ("acdc_night", "val"): 106,
     ("cityscapes", "val"): 500,
     ("darkzurich", "val"): 50,
+    # KITTI semantic benchmark: the 200 labelled "training" images (decision D59).
+    ("kitti", "val"): 200,
     # From the NightCity paper (Tan et al., 2021); confirmed on the first Colab run.
     ("nightcity", "train"): 2998,
     ("nightcity", "val"): 1299,
@@ -217,6 +219,23 @@ def find_darkzurich(root: str | Path, split: str = "val") -> list[Sample]:
     )
 
 
+def find_kitti(root: str | Path, split: str = "val") -> list[Sample]:
+    """List KITTI semantic samples: `training/image_2/<id>.png` + `training/semantic/<id>.png`.
+
+    KITTI's 200 labelled images sit in its "training" folder, but we never train on them: we only
+    evaluate, so they are our "val" split (decision D59). The labels use Cityscapes labelIds.
+    """
+    if split != "val":
+        raise ValueError(f"KITTI split must be 'val' (the 200 labelled images), got {split!r}")
+    root = Path(root)
+    image_dir, label_dir = root / "training" / "image_2", root / "training" / "semantic"
+    if not image_dir.is_dir():
+        raise DatasetNotFoundError(f"Image folder not found: {image_dir}")
+    return [
+        Sample(p.stem, p, label_dir / p.name, "labelid") for p in sorted(image_dir.glob("*.png"))
+    ]
+
+
 def find_folder(image_dir: str | Path, label_dir: str | Path | None = None) -> list[Sample]:
     """List every image in a plain folder (not recursive), e.g. demo photos.
 
@@ -396,6 +415,8 @@ DATASETS: dict[str, DatasetSpec] = {
     "acdc_night": DatasetSpec("acdc_root", find_acdc, ("train", "val")),
     "cityscapes": DatasetSpec("cityscapes_root", find_cityscapes, ("val",)),
     "darkzurich": DatasetSpec("darkzurich_root", find_darkzurich, ("val",), optional=True),
+    # Daytime street scenes with Cityscapes labels and a free direct download (decision D59).
+    "kitti": DatasetSpec("kitti_root", find_kitti, ("val",), optional=True),
     # Real-night alternative that needs no account (decision D28).
     "nightcity": DatasetSpec("nightcity_root", find_nightcity, ("train", "val"), optional=True),
 }
