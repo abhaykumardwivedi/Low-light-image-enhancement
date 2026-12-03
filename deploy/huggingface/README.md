@@ -1,12 +1,12 @@
 ---
-title: Low-light Street Segmentation
+title: Night Street Segmentation
 emoji: 🌃
 colorFrom: indigo
 colorTo: yellow
 sdk: docker
 app_port: 7860
 pinned: false
-short_description: Does classical enhancement help segment night street photos?
+short_description: Segment night street photos after light enhancement
 ---
 
 # Low-light street segmentation demo
