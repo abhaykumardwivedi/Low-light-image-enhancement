@@ -155,3 +155,17 @@ def test_decode_image_follows_exif_orientation():
     out = demo.decode_image(buf.getvalue())
     assert out.shape == (60, 40, 3)  # now upright (portrait)
     assert out[:10].mean() > 200 and out[-10:].mean() < 50  # left stripe is now at the top
+
+
+def test_hosted_mode_offers_only_the_small_models(monkeypatch):
+    pytest.importorskip("streamlit")
+    import importlib
+
+    sys.path.insert(0, str(REPO / "app"))
+    import ui
+
+    monkeypatch.setenv("LOWLIGHT_HOSTED", "1")
+    hosted = importlib.reload(ui)
+    assert set(hosted.MODELS.values()) == {"segformer_b0", "segformer_b2"}
+    monkeypatch.delenv("LOWLIGHT_HOSTED")
+    assert "mask2former_swin_t" in importlib.reload(ui).MODELS.values()

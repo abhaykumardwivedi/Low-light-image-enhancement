@@ -24,6 +24,12 @@ MODELS = {
     "Test model (no download, not a real model)": "dummy",
 }
 
+# On the free public server (about 1-2.7 GB of memory) only the two smaller models are offered.
+# Set LOWLIGHT_HOSTED=1 there (Streamlit Cloud: App settings -> Secrets: LOWLIGHT_HOSTED = "1").
+HOSTED = os.environ.get("LOWLIGHT_HOSTED") == "1"
+if HOSTED:
+    MODELS = {k: v for k, v in MODELS.items() if v in ("segformer_b0", "segformer_b2")}
+
 METHOD_INFO = {
     "none": "No change: the photo goes to the model as it is.",
     "gamma": "Gamma correction: lifts dark tones more than bright ones.",

@@ -182,15 +182,17 @@ A Streamlit web app with five pages:
   streamlit run app/streamlit_app.py
   ```
 - **On the laptop without PyTorch:** `streamlit run app/streamlit_app.py`, then choose "Test model".
-- **As a public website (free Hugging Face Space, CPU):** the two files in `deploy/huggingface/`
-  build the app straight from this repository. Create a free account at
-  [huggingface.co](https://huggingface.co), then **New → Space**, choose **Docker → Blank** and
-  **CPU basic (free)**, **Public**. In the Space, **Files → Add file → Upload files**, upload
-  `deploy/huggingface/Dockerfile` and `deploy/huggingface/README.md` (replace the existing
-  README), and commit. The first build takes about 10-15 minutes; after that the app is at
-  `https://huggingface.co/spaces/<user>/<space-name>`. To pick up new code from GitHub, use
-  **Settings → Factory rebuild**. A free Space sleeps after 48 hours without visitors and wakes up
-  (about a minute) on the next visit.
+- **As a public website (free, Streamlit Community Cloud, CPU):** sign in at
+  [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns this
+  repository, then **Create app → Deploy a public app from GitHub**: repository
+  `abhaykumardwivedi/Low-light-image-enhancement`, branch `main`, main file
+  `app/streamlit_app.py`, and an app URL of your choice. Under **Advanced settings** choose
+  **Python 3.12** and add the secret `LOWLIGHT_HOSTED = "1"` (offers only the two smaller models,
+  which fit in the free memory). Packages come from `app/requirements.txt` (CPU PyTorch). The first
+  build takes about 5-10 minutes; every push to `main` updates the app. A free app sleeps after 12
+  hours without visitors and wakes up when someone opens it.
+- `deploy/huggingface/` holds a Dockerfile for hosts that run Docker images (for example a paid
+  Hugging Face Space); free Hugging Face Spaces now only host static pages.
 
 Sample images come from the licensed datasets, so they are copied locally by
 `scripts/copy_samples.py` and never stored in Git.
