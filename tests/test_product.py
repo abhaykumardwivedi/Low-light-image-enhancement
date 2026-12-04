@@ -140,3 +140,28 @@ def test_darkness_table(tmp_path):
         "significant": False,
     }
     assert rows[1]["level"] == "L3 (no noise)" and rows[1]["significant"] is True
+
+
+def test_research_readers_on_published_results():
+    """The Research page readers work on the real result files in results/."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1] / "results"
+    sweep = product.sweep_table(root)
+    assert sweep and any(r.get("best") for r in sweep)
+    assert product.selector_table(root)
+    assert product.selector_accuracy(root)
+    days = product.day_night_table(root)
+    assert days
+    levels = product.calibration_levels(root)
+    assert levels
+    heat = product.class_delta_long(root)
+    assert heat and all("class" in r for r in heat)
+
+
+def test_research_readers_handle_missing_files(tmp_path):
+    assert product.sweep_table(tmp_path) == []
+    assert product.selector_table(tmp_path) == []
+    assert product.day_night_table(tmp_path) == []
+    assert product.class_delta_long(tmp_path) == []
+    assert not product.calibration_levels(tmp_path)

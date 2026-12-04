@@ -122,6 +122,48 @@ def test_streamlit_home_and_results_pages():
         assert not at.exception, (page, at.exception)
 
 
+def test_streamlit_batch_page_shows_stored_results():
+    """Batch results kept in the session are drawn on the page (photos, charts, table)."""
+    pytest.importorskip("streamlit")
+    from lowlight import product
+
+    rng = np.random.default_rng(0)
+    img = rng.integers(0, 60, (64, 96, 3), dtype=np.uint8)
+    mask = rng.integers(0, 19, (64, 96), dtype=np.uint8)
+    ok, enc = cv2.imencode(".jpg", img)
+    assert ok
+    rows = [
+        product.batch_row(f"p{i}.jpg", img, img, mask, "gamma", {"gamma": 0.5}, 12.0 + i)
+        for i in range(2)
+    ]
+    gallery = [
+        {
+            "name": r["file"],
+            "original": enc.tobytes(),
+            "enhanced": enc.tobytes(),
+            "overlay": enc.tobytes(),
+            "coverage": product.class_coverage(mask),
+        }
+        for r in rows
+    ]
+    at = _app()
+    at.switch_page("views/batch.py")
+    at.session_state["batch"] = {
+        "rows": rows,
+        "gallery": gallery,
+        "skipped": ["bad.txt: not an image"],
+        "zip": b"PK",
+        "csv": "file\n",
+        "model": "Test model",
+        "choice": "gamma",
+    }
+    at.run()
+    assert not at.exception, at.exception
+    assert "Photos processed" in [m.label for m in at.metric]
+    assert len(at.expander) == 2
+    assert [t.label for t in at.tabs] == ["Every photo", "Charts", "Table"]
+
+
 def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     pytest.importorskip("streamlit")
     at = _app()

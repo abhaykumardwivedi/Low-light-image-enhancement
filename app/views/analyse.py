@@ -196,5 +196,6 @@ st.download_button(
     file_name="low_light_results.zip",
     mime="application/zip",
     type="primary",
+    on_click="ignore",  # downloading must not rerun the page (and the model)
 )
 ui.footer()

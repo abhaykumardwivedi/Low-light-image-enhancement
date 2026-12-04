@@ -113,10 +113,21 @@ def _num(value: str | None) -> float | None:
         return None
 
 
-def headline_table(results_root: Path) -> list[dict[str, Any]]:
-    """E1 (real night images): mIoU per model and method, and the change against `none`."""
+def _setting(params: str) -> str:
+    """'{"gamma": 0.8}' -> 'gamma=0.8' (empty for no parameters)."""
+    try:
+        p = json.loads(params) if params else {}
+    except json.JSONDecodeError:
+        return params
+    return ", ".join(
+        f"{k}={v:g}" if isinstance(v, (int, float)) else f"{k}={v}" for k, v in p.items()
+    )
+
+
+def headline_table(results_root: Path, experiment: str = "e1_real_night") -> list[dict[str, Any]]:
+    """mIoU per model and method, and the change against `none` (E1 by default; also E7)."""
     rows = []
-    for r in _read_csv(results_root / "e1_real_night" / "summary.csv"):
+    for r in _read_csv(results_root / experiment / "summary.csv"):
         miou, diff = _num(r.get("miou")), _num(r.get("diff_vs_none"))
         lo, hi = _num(r.get("diff_ci_low")), _num(r.get("diff_ci_high"))
         rows.append(
@@ -126,6 +137,8 @@ def headline_table(results_root: Path) -> list[dict[str, Any]]:
                 "images": int(float(r["n_images"])) if r.get("n_images") else None,
                 "mIoU (%)": None if miou is None else round(100 * miou, 1),
                 "change (points)": None if diff is None else round(100 * diff, 1),
+                "CI low": None if lo is None else round(100 * lo, 1),
+                "CI high": None if hi is None else round(100 * hi, 1),
                 "95% CI (points)": ""
                 if lo is None or hi is None
                 else f"{100 * lo:+.1f} to {100 * hi:+.1f}",
@@ -190,4 +203,98 @@ def darkness_table(results_root: Path) -> list[dict[str, Any]]:
                 "significant": r.get("significant") == "True",
             }
         )
+    return rows
+
+
+def sweep_table(results_root: Path) -> list[dict[str, Any]]:
+    """E3: mIoU (%) of every tried setting on the night TRAIN split, best setting marked."""
+    best_path = results_root / "e3_param_sweep" / "best_params.json"
+    best = (
+        json.loads(best_path.read_text(encoding="utf-8"))["params"] if best_path.is_file() else {}
+    )
+    rows = []
+    for r in _read_csv(results_root / "e3_param_sweep" / "summary.csv"):
+        params = json.loads(r["params"]) if r.get("params") else {}
+        rows.append(
+            {
+                "method": r["method"],
+                "setting": _setting(r.get("params", "")) or "(no parameters)",
+                "mIoU (%)": round(100 * float(r["miou"]), 2),
+                "best": r["method"] != "none" and params == best.get(r["method"]),
+            }
+        )
+    return rows
+
+
+def selector_table(results_root: Path) -> list[dict[str, Any]]:
+    """E6: each strategy (none, best fixed, rule, tree, forest, oracle) with its choices."""
+    rows = []
+    for r in _read_csv(results_root / "e6_selector" / "summary.csv"):
+        diff = _num(r.get("diff_vs_none"))
+        rows.append(
+            {
+                "strategy": r["strategy"],
+                "mIoU (%)": round(100 * float(r["miou"]), 1),
+                "change (points)": None if diff is None else round(100 * diff, 1),
+                "significant": r.get("significant") == "True",
+                "choices": json.loads(r["choices"]) if r.get("choices") else {},
+            }
+        )
+    return rows
+
+
+def selector_accuracy(results_root: Path) -> list[dict[str, Any]]:
+    """E6: 5-fold cross-validation accuracy (%) of the learned selectors."""
+    return [
+        {"model": r["model"], "accuracy (%)": round(100 * float(r["cv_accuracy"]), 1)}
+        for r in _read_csv(results_root / "e6_selector" / "cv_accuracy.csv")
+    ]
+
+
+def day_night_table(results_root: Path) -> list[dict[str, Any]]:
+    """Model check without enhancement: mIoU (%) on daytime and night datasets."""
+    names = {
+        "kitti": "Day (KITTI)",
+        "cityscapes": "Day (Cityscapes)",
+        "nightcity": "Night (NightCity)",
+        "acdc_night": "Night (ACDC)",
+    }
+    return [
+        {
+            "model": MODEL_LABELS.get(r["model"], r["model"]),
+            "dataset": names.get(r["dataset"], r["dataset"]),
+            "images": int(r["n_images"]),
+            "mIoU (%)": round(100 * float(r["miou"]), 1),
+        }
+        for r in _read_csv(results_root / "m3_check" / "summary.csv")
+    ]
+
+
+def calibration_levels(results_root: Path) -> dict[str, Any]:
+    """Mean lightness of each darkness level after calibration, and of real night images."""
+    path = results_root / "calibration" / "calibration.json"
+    if not path.is_file():
+        return {}
+    c = json.loads(path.read_text(encoding="utf-8"))
+    return {
+        "night": round(c["night_mean_l"], 3),
+        "levels": {lv: round(v["mean_l"], 3) for lv, v in c.get("after", {}).items()},
+    }
+
+
+def class_delta_long(results_root: Path) -> list[dict[str, Any]]:
+    """E4 in long form for a heatmap: one row per (comparison, class) with the IoU change."""
+    rows = []
+    for r in _read_csv(results_root / "e4_classwise" / "delta_iou.csv"):
+        where = "real night" if r["level"] == "real" else f"darkness {r['level']}"
+        label = f"{MODEL_LABELS.get(r['model'], r['model'])} | {where} | {r['method']}"
+        for c in CLASSES:
+            if r.get(c) not in (None, ""):
+                rows.append(
+                    {
+                        "comparison": label,
+                        "class": c,
+                        "change (points)": round(100 * float(r[c]), 2),
+                    }
+                )
     return rows
