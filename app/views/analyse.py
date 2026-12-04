@@ -1,5 +1,6 @@
 """Analyse one photo: automatic mode (the selector picks a method) or compare several methods."""
 
+import research
 import streamlit as st
 import ui
 
@@ -117,6 +118,19 @@ model = ui.load_model_or_stop(ui.MODELS[model_name])
 with st.spinner("Enhancing and segmenting..."):
     results = demo.run_methods(work, runs, model, gt)
 
+
+def show_experiments(methods: list[str]) -> None:
+    """The "Our experiments" tab: this photo's method(s) in our tests, then every experiment."""
+    if not research.available():
+        st.info("No result files were found in results/.")
+        return
+    research.method_in_context(ui.MODELS[model_name], methods)
+    st.divider()
+    st.markdown("### All experiments")
+    st.caption(research.INTRO)
+    research.show_all()
+
+
 # ------------------------------------------------------------------ automatic mode
 if auto:
     method, sel_params, reason, feats, kind = auto_info
@@ -132,8 +146,15 @@ if auto:
     m3.metric("Road users seen", len(seen), help=", ".join(seen) or "none")
     m4.metric("Processing time", f"{final.enhance_ms + final.segment_ms:.0f} ms")
 
-    t1, t2, t3, t4, t5 = st.tabs(
-        ["Before / after", "Segmentation", "Scene breakdown", "Why this method", "Details"]
+    t1, t2, t3, t4, t5, t6 = st.tabs(
+        [
+            "Before / after",
+            "Segmentation",
+            "Scene breakdown",
+            "Why this method",
+            "Details",
+            "Our experiments",
+        ]
     )
     with t1:
         c1, c2 = st.columns(2)
@@ -166,25 +187,31 @@ if auto:
         st.pyplot(demo.histogram_figure({"input": work, method: final.image}))
         st.dataframe(demo.timing_table(results), width="stretch")
         st.caption(f"Image size used: {work.shape[1]} x {work.shape[0]} pixels.")
+    with t6:
+        show_experiments([method])
 
 # ------------------------------------------------------------------ compare mode
 else:
-    st.markdown("### Side by side")
-    cols = st.columns(len(results))
-    for col, r in zip(cols, results, strict=True):
-        with col:
-            st.markdown(f"**{demo.label(r.method, r.params)}**")
-            st.image(r.image, width="stretch")
-            st.image(colorize(r.mask), width="stretch")
-    st.image(legend(), caption="Class colours", width=700)
-    if gt is not None:
-        st.markdown("### Accuracy against the ground truth")
-        st.dataframe(demo.score_table(results), width="stretch")
-    st.markdown("### Lightness histograms")
-    hist = {"input": work, **{r.method: r.image for r in results if r.method != "none"}}
-    st.pyplot(demo.histogram_figure(hist))
-    st.markdown("### Timing")
-    st.dataframe(demo.timing_table(results), width="stretch")
+    st.markdown("### Result")
+    t1, t2, t3, t4 = st.tabs(["Side by side", "Lightness histograms", "Timing", "Our experiments"])
+    with t1:
+        cols = st.columns(len(results))
+        for col, r in zip(cols, results, strict=True):
+            with col:
+                st.markdown(f"**{demo.label(r.method, r.params)}**")
+                st.image(r.image, width="stretch")
+                st.image(colorize(r.mask), width="stretch")
+        st.image(legend(), caption="Class colours", width=700)
+        if gt is not None:
+            st.markdown("### Accuracy against the ground truth")
+            st.dataframe(demo.score_table(results), width="stretch")
+    with t2:
+        hist = {"input": work, **{r.method: r.image for r in results if r.method != "none"}}
+        st.pyplot(demo.histogram_figure(hist))
+    with t3:
+        st.dataframe(demo.timing_table(results), width="stretch")
+    with t4:
+        show_experiments([r.method for r in results])
 
 st.download_button(
     "Download all outputs (ZIP)",

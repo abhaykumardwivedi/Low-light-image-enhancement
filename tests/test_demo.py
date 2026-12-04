@@ -176,6 +176,8 @@ def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
     assert "Enhancement chosen" in [m.label for m in at.metric]
+    assert "Our experiments" in [t.label for t in at.tabs]
+    assert "E1 Real night" in [t.label for t in at.tabs]  # the experiment tabs inside it
 
     at.radio[0].set_value("Compare methods")
     at.toggle[0].set_value(True)  # darken first
@@ -183,6 +185,29 @@ def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     assert not at.exception, at.exception
     headers = [h.value for h in at.markdown]
     assert any("Accuracy against the ground truth" in h for h in headers)  # the sample's _gt.png
+    assert "Our experiments" in [t.label for t in at.tabs]
+
+
+def test_method_in_context_for_a_real_model():
+    """The experiments tab explains the chosen method with the E1 numbers of the same model."""
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+
+    def page():
+        import sys
+        from pathlib import Path
+
+        app_dir = Path.cwd() / "app"
+        sys.path[:0] = [str(app_dir), str(app_dir.parent / "src")]
+        import research
+
+        research.method_in_context("segformer_b0", ["none", "gamma"])
+
+    at = AppTest.from_function(page, default_timeout=60)
+    at.run()
+    assert not at.exception, at.exception
+    text = " ".join(m.value for m in at.markdown)
+    assert "gamma" in text and "points vs no enhancement" in text
 
 
 def test_decode_image_follows_exif_orientation():

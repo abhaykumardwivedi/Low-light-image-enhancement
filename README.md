@@ -171,9 +171,12 @@ A Streamlit web app with five pages:
 - **Analyse a photo:** upload a night street photo; in automatic mode the selector picks the
   enhancement and the app shows before/after, the labels over the photo, a scene breakdown
   (road, vehicles, people, ...) and why that method was chosen. Compare mode runs several methods
-  side by side (with a ground-truth mask it also reports mIoU and Dice).
-- **Batch:** up to 50 photos at once, with a CSV report and a ZIP of all outputs.
-- **Research results:** our real numbers, read straight from the files in `results/`.
+  side by side (with a ground-truth mask it also reports mIoU and Dice). The **Our experiments**
+  tab shows how the chosen method did in our tests with the same model, then every experiment.
+- **Batch:** up to 50 photos at once (10 with Mask2Former). Every photo, summary charts and the
+  report table are shown on the page; the CSV report and a ZIP of all outputs can be downloaded.
+- **Research results:** every experiment (E1-E7, calibration, day vs night) as charts, read
+  straight from the files in `results/`.
 - **Home** and **About** (method, limits, privacy, licences).
 
 - **With the real models, free:** run `notebooks/colab_demo.ipynb` in Colab. It prints a public link
@@ -190,11 +193,10 @@ A Streamlit web app with five pages:
   `abhaykumardwivedi/Lowlight-image-enhancement`, branch `main`, main file
   `app/streamlit_app.py`, and an app URL of your choice. Under **Advanced settings** choose
   **Python 3.12** and add the secret `LOWLIGHT_HOSTED = "1"` (hides the test model). All three models
-  are offered; only one is kept in memory at a time so they fit in the free memory. Packages come from `app/requirements.txt` (CPU PyTorch). The first
-  build takes about 5-10 minutes; every push to `main` updates the app. A free app sleeps after 12
-  hours without visitors and wakes up when someone opens it.
-- `deploy/huggingface/` holds a Dockerfile for hosts that run Docker images (for example a paid
-  Hugging Face Space); free Hugging Face Spaces now only host static pages.
+  are offered; only one is kept in memory at a time so they fit in the free memory. Packages
+  come from `app/requirements.txt` (CPU PyTorch). The first build takes about 5-10 minutes;
+  every push to `main` updates the app. A free app sleeps after 12 hours without visitors and
+  wakes up when someone opens it.
 
 Sample images come from the licensed datasets, so they are copied locally by
 `scripts/copy_samples.py` and never stored in Git.
@@ -207,7 +209,7 @@ src/lowlight/       the Python package (config, labels, datasets, enhancement, m
 tests/              pytest tests (run on the laptop; slow model tests run on Colab)
 notebooks/          Colab notebooks for data download and experiment runs
 scripts/            data checks, darkness calibration, report assets
-app/                Streamlit demo
+app/                Streamlit web app (the live website)
 docs/               specification, progress log, data guide, plain-English explanations for the viva
 results/            CSV/JSON results (images and large files are not stored in Git)
 ```

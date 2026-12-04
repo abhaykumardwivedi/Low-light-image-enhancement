@@ -1,6 +1,4 @@
-﻿* text=auto
+* text=auto
 *.png binary
 *.jpg binary
 *.npz binary
-
-deploy/huggingface/* text eol=lf
