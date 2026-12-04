@@ -384,7 +384,7 @@ More questions with answers are at the end of every file in `docs/explanations/`
 | Experiment details | `docs/EXPERIMENTS.md` |
 | Full plan and decisions | `docs/PID.md`, `docs/PROGRESS.md` |
 | Run everything on Colab | `notebooks/colab_everything.ipynb` |
-| Web app | `app/` (pages in `app/views/`); public website from `deploy/huggingface/`; Colab version `notebooks/colab_demo.ipynb` |
+| Web app | Live at https://lowlight-image-enhancement.streamlit.app (Streamlit Community Cloud); code in `app/` (pages in `app/views/`); Colab version `notebooks/colab_demo.ipynb` |
 | Code | `src/lowlight/` |
 
 ## 13. Suggested slide order for the presentation

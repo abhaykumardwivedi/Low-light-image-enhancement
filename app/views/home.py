@@ -18,7 +18,7 @@ s1, s2, s3 = st.columns(3)
 with s1:
     ui.card(
         "Upload a night photo",
-        "Any dark street or road photo (PNG or JPG), from a dash cam, CCTV or a phone.",
+        "Any dark street or road photo (JPG, PNG or WebP), from a dash cam, CCTV or a phone.",
         "STEP 1",
     )
 with s2:
