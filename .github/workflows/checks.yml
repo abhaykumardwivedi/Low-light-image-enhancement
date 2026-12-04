@@ -1,0 +1,41 @@
+# Runs on every push and pull request to main: lint, formatting, all tests and the guardrails
+# (tests/test_guardrails.py). A red cross on GitHub means something broke or a protected file
+# (results/, configs/, a core method) changed. See docs/explanations/guardrails.md.
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the light packages (no PyTorch, as on the laptop)
+        run: |
+          grep -v '^transformers' requirements.txt > ci-requirements.txt
+          pip install -r ci-requirements.txt
+          pip install -e . --no-deps
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Formatting
+        run: ruff format --check .
+
+      - name: Tests and guardrails
+        run: pytest -q

@@ -212,7 +212,32 @@ scripts/            data checks, darkness calibration, report assets
 app/                Streamlit web app (the live website)
 docs/               specification, progress log, data guide, plain-English explanations for the viva
 results/            CSV/JSON results (images and large files are not stored in Git)
+.github/            automatic checks on every push (workflow) and the code owner
 ```
+
+## Guardrails
+
+The finished project is protected against accidental changes (details:
+`docs/explanations/guardrails.md`):
+- `tests/test_guardrails.py` fails if any committed file in `results/` or `configs/` is changed,
+  removed or added, if a core method (enhancement, darkening, mIoU) gives different outputs, or if
+  a core file is missing.
+- Every push and pull request runs lint, formatting and all tests on GitHub (the **checks**
+  workflow). Green tick = fine; red cross = look before using that version.
+- After an **intended** change (for example new Colab results), run
+  `python scripts/update_guardrails.py`, read the list it prints, and commit `tests/guard/` with
+  the change.
+
+**GitHub rules (set once by the owner, in the browser):** repository **Settings → Rules →
+Rulesets → New ruleset → New branch ruleset**.
+1. Ruleset **"Never delete main"**: Enforcement **Active**; Target branches → **Include default
+   branch**; tick **Restrict deletions** and **Block force pushes**. Leave the bypass list empty,
+   so this applies to everyone, owner included. Create.
+2. Ruleset **"Reviewed changes"**: Enforcement **Active**; bypass list → **Add bypass →
+   Repository admin**; Target branches → **Include default branch**; tick **Require a pull request
+   before merging** (1 approval, **Require review from Code Owners**) and **Require status checks
+   to pass** → add the check **tests**. Create. Collaborators then change `main` only through a
+   pull request that passes the checks and that the owner approves.
 
 ## Results
 
