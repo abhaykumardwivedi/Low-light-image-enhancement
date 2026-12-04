@@ -19,7 +19,7 @@ ENV HOME=/home/user \
 WORKDIR /home/user
 
 # Change REPO_URL here if the repository moves. Rebuild the Space to pick up new code.
-ARG REPO_URL=https://github.com/abhaykumardwivedi/Low-light-image-enhancement.git
+ARG REPO_URL=https://github.com/abhaykumardwivedi/Lowlight-image-enhancement.git
 RUN git clone --depth 1 "$REPO_URL" lowlight-seg
 
 WORKDIR /home/user/lowlight-seg

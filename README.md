@@ -185,7 +185,7 @@ A Streamlit web app with five pages:
 - **As a public website (free, Streamlit Community Cloud, CPU):** sign in at
   [share.streamlit.io](https://share.streamlit.io) with the GitHub account that owns this
   repository, then **Create app → Deploy a public app from GitHub**: repository
-  `abhaykumardwivedi/Low-light-image-enhancement`, branch `main`, main file
+  `abhaykumardwivedi/Lowlight-image-enhancement`, branch `main`, main file
   `app/streamlit_app.py`, and an app URL of your choice. Under **Advanced settings** choose
   **Python 3.12** and add the secret `LOWLIGHT_HOSTED = "1"` (hides the test model). All three models
   are offered; only one is kept in memory at a time so they fit in the free memory. Packages come from `app/requirements.txt` (CPU PyTorch). The first

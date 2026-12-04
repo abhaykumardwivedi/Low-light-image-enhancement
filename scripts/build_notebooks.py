@@ -85,7 +85,7 @@ REPO = Path("/content/lowlight-seg")   # the code is unpacked here (fast local d
 for folder in (DATA_DRIVE, RAW_DRIVE, RESULTS_DRIVE):
     folder.mkdir(parents=True, exist_ok=True)
 
-REPO_URL = "https://github.com/abhaykumardwivedi/Low-light-image-enhancement.git"  # public repo
+REPO_URL = "https://github.com/abhaykumardwivedi/Lowlight-image-enhancement.git"  # public repo
 print("Drive connected:", DRIVE)
 """)
 

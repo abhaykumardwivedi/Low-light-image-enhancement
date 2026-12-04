@@ -20,4 +20,4 @@ The models are used as they are (no retraining). This Space runs on a free CPU, 
 SegFormer-B0 takes a few seconds per photo and the larger models take longer.
 
 Final-year project, GLA University. Code, method and full results:
-https://github.com/abhaykumardwivedi/Low-light-image-enhancement
+https://github.com/abhaykumardwivedi/Lowlight-image-enhancement
