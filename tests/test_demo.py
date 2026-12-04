@@ -172,6 +172,10 @@ def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     assert not at.exception, at.exception
     at.selectbox[0].select("night1.png")
     at.selectbox[1].select("Test model (no download, not a real model)")
+    at.run()
+    assert not at.exception, at.exception
+    assert not at.metric  # nothing runs until the button is pressed
+    at.button(key="analyse_go").click()
     at.run()  # automatic mode
     assert not at.exception, at.exception
     assert not at.error, [e.value for e in at.error]
@@ -183,6 +187,13 @@ def test_streamlit_analyse_page_runs_with_test_model(samples_dir):
     at.toggle[0].set_value(True)  # darken first
     at.run()
     assert not at.exception, at.exception
+    # The old result stays, with a note that the settings changed.
+    assert any("press **Analyse photo**" in w.value for w in at.warning)
+    assert "Enhancement chosen" in [m.label for m in at.metric]
+    at.button(key="analyse_go").click()
+    at.run()
+    assert not at.exception, at.exception
+    assert not at.warning
     headers = [h.value for h in at.markdown]
     assert any("Accuracy against the ground truth" in h for h in headers)  # the sample's _gt.png
     assert "Our experiments" in [t.label for t in at.tabs]

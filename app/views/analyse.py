@@ -1,5 +1,7 @@
 """Analyse one photo: automatic mode (the selector picks a method) or compare several methods."""
 
+import hashlib
+
 import research
 import streamlit as st
 import ui
@@ -114,9 +116,49 @@ else:
         st.warning("Choose at least one method under Advanced settings.")
         st.stop()
 
-model = ui.load_model_or_stop(ui.MODELS[model_name])
-with st.spinner("Enhancing and segmenting..."):
-    results = demo.run_methods(work, runs, model, gt)
+# ------------------------------------------------------------------ run only on the button
+# The model runs only when "Analyse photo" is pressed, so a misclick on a setting never starts
+# a slow run. The last result is kept in the session; the fingerprint below tells whether the
+# photo or the settings changed since then.
+fingerprint = hashlib.sha1(
+    work.tobytes() + repr((model_name, mode, runs, gt is not None)).encode()
+).hexdigest()
+if st.button("Analyse photo", type="primary", icon=":material/play_arrow:", key="analyse_go"):
+    st.session_state.pop("analysis", None)  # free the previous result first
+    model = ui.load_model_or_stop(ui.MODELS[model_name])
+    with st.spinner("Enhancing and segmenting..."):
+        results = demo.run_methods(work, runs, model, gt)
+    st.session_state["analysis"] = {
+        "fingerprint": fingerprint,
+        "work": work,
+        "results": results,
+        "gt": gt,
+        "auto_info": auto_info,
+        "name": name,
+        "model_name": model_name,
+        "mode": mode,
+        "dark_on": dark_on,
+    }
+
+saved = st.session_state.get("analysis")
+if saved is None:
+    st.info("Choose the model and mode, then press **Analyse photo**.")
+    ui.footer()
+    st.stop()
+if saved["fingerprint"] != fingerprint:
+    st.warning(
+        "The photo or a setting has changed. The result below is for "
+        f"**{saved['name']}** with **{saved['model_name']}**; press **Analyse photo** to update it."
+    )
+# Everything below shows the saved result, not the current widget values.
+work, results, gt, auto_info = saved["work"], saved["results"], saved["gt"], saved["auto_info"]
+name, model_name, mode, dark_on = (
+    saved["name"],
+    saved["model_name"],
+    saved["mode"],
+    saved["dark_on"],
+)
+auto = mode.startswith("Automatic")
 
 
 def show_experiments(methods: list[str]) -> None:

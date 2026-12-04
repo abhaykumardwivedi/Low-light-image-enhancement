@@ -168,7 +168,7 @@ python -m lowlight.cli run --config configs/experiments/e1_real_night.yaml --mod
 **Live website (free, no login): https://lowlight-image-enhancement.streamlit.app**
 
 A Streamlit web app with five pages:
-- **Analyse a photo:** upload a night street photo; in automatic mode the selector picks the
+- **Analyse a photo:** upload a night street photo and press **Analyse photo**; in automatic mode the selector picks the
   enhancement and the app shows before/after, the labels over the photo, a scene breakdown
   (road, vehicles, people, ...) and why that method was chosen. Compare mode runs several methods
   side by side (with a ground-truth mask it also reports mIoU and Dice). The **Our experiments**
